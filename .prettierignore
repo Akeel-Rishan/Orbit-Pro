@@ -1,0 +1,10 @@
+/android/
+/ios/
+/spikes/
+/docs/
+/tests/fixtures/
+**/node_modules/
+**/build/
+**/dist/
+**/coverage/
+package-lock.json

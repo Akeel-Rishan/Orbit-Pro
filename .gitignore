@@ -35,6 +35,21 @@ local.properties
 *.jks
 .kotlin/
 
+# Local environment and signing configuration
+.env
+.env.*
+!/.env.example
+.envrc
+keystore.properties
+key.properties
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+Thumbs.db
+
 # node.js
 #
 node_modules/
@@ -65,7 +80,7 @@ yarn-error.log
 .metro-health-check*
 
 # testing
-/coverage
+coverage/
 
 # Yarn
 .yarn/*

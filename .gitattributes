@@ -1,1 +1,16 @@
 /android/gradlew text eol=lf
+
+# Use LF for the product files covered by Prettier.
+/*.js text eol=lf
+/*.jsx text eol=lf
+/*.cjs text eol=lf
+/*.mjs text eol=lf
+/*.ts text eol=lf
+/*.tsx text eol=lf
+/app.json text eol=lf
+/package.json text eol=lf
+/tsconfig.json text eol=lf
+/src/** text=auto eol=lf
+/__tests__/** text=auto eol=lf
+/tests/** text=auto eol=lf
+/tests/fixtures/** !text !eol
