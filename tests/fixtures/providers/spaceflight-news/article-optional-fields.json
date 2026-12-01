@@ -1,0 +1,9 @@
+{
+  "id": 1002,
+  "title": "Fixture: missing display fields",
+  "summary": null,
+  "news_site": null,
+  "published_at": "not-a-date",
+  "image_url": "fixture-invalid-url",
+  "url": "fixture-invalid-url"
+}

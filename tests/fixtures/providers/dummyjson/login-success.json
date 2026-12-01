@@ -1,0 +1,7 @@
+{
+  "id": 81001,
+  "firstName": "Astra",
+  "lastName": "Fixture",
+  "accessToken": "<FIXTURE_ACCESS_TOKEN>",
+  "refreshToken": "<FIXTURE_REFRESH_TOKEN>"
+}

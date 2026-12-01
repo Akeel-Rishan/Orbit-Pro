@@ -1,0 +1,21 @@
+{
+  "count": 2,
+  "next": "https://api.spaceflightnewsapi.net/v4/articles/?limit=1&offset=1&ordering=-published_at",
+  "previous": null,
+  "results": [
+    {
+      "id": 1001,
+      "title": "Fixture: orbital workshop opens",
+      "summary": "Synthetic fixture summary about a fictional workshop.",
+      "news_site": "Orbit Desk",
+      "published_at": "2026-11-30T08:30:00Z",
+      "image_url": "https://images.example.invalid/orbital-workshop.png",
+      "url": "https://publisher.example.invalid/orbital-workshop",
+      "updated_at": "2026-11-30T09:00:00Z",
+      "authors": [],
+      "featured": false,
+      "launches": [],
+      "events": []
+    }
+  ]
+}
