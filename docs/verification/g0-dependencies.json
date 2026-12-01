@@ -1,0 +1,381 @@
+{
+  "schemaVersion": 1,
+  "reviewedOn": "2026-12-01",
+  "scope": "Isolated Orbit Pro academic Android compatibility spike",
+  "source": "spikes/g0-android/package.json",
+  "lockfile": "spikes/g0-android/package-lock.json",
+  "lockfileSha256": "276175c674ebf387a52f1d7539547ed371b9a1f80db6cf0413d4c8e0cf8e44b4",
+  "runtimeVerificationReport": "docs/verification/technology-baseline.md",
+  "cleanInstall": {
+    "status": "PASS",
+    "npm": "10.9.4",
+    "node": "22.22.0",
+    "installedPackages": 922,
+    "lockfileUnchanged": true
+  },
+  "npmAudit": {
+    "status": "PASS",
+    "reportedVulnerabilities": 0
+  },
+  "packages": [
+    {
+      "package": "@babel/core",
+      "version": "7.29.16",
+      "purpose": "Babel transform engine",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS"
+    },
+    {
+      "package": "@babel/plugin-transform-export-namespace-from",
+      "version": "7.29.15",
+      "purpose": "Transforms Zod namespace exports for Metro's Android release bundle",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS",
+      "declaredRelevantPeers": {
+        "@babel/core": "^7.0.0-0"
+      }
+    },
+    {
+      "package": "@babel/preset-env",
+      "version": "7.29.14",
+      "purpose": "Template Babel environment preset",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS",
+      "declaredRelevantPeers": {
+        "@babel/core": "^7.0.0-0"
+      }
+    },
+    {
+      "package": "@babel/runtime",
+      "version": "7.29.16",
+      "purpose": "Babel runtime helpers",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS"
+    },
+    {
+      "package": "@hookform/resolvers",
+      "version": "7.0.10",
+      "purpose": "Connects the Zod schema to the form",
+      "role": "runtime",
+      "license": "MIT",
+      "verificationStatus": "ANDROID_RUNTIME_PASS",
+      "declaredRelevantPeers": {
+        "react-hook-form": "^7.55.0",
+        "zod": "^3.25.0 || ^4.0.0"
+      }
+    },
+    {
+      "package": "@react-native-async-storage/async-storage",
+      "version": "3.1.1",
+      "purpose": "Nonsecret preference storage and restart probe",
+      "role": "runtime",
+      "license": "MIT",
+      "verificationStatus": "ANDROID_RUNTIME_PASS",
+      "declaredRelevantPeers": {
+        "react": "*",
+        "react-native": "*"
+      },
+      "declaresCodegen": true
+    },
+    {
+      "package": "@react-native-community/cli",
+      "version": "20.2.0",
+      "purpose": "Pinned scaffold, doctor and bundling CLI",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS"
+    },
+    {
+      "package": "@react-native-community/cli-platform-android",
+      "version": "20.2.0",
+      "purpose": "Local Android CLI support",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS"
+    },
+    {
+      "package": "@react-native-community/cli-platform-ios",
+      "version": "20.2.0",
+      "purpose": "Template iOS CLI support for future use",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS_IOS_UNVERIFIED"
+    },
+    {
+      "package": "@react-native-vector-icons/feather",
+      "version": "14.0.0",
+      "purpose": "Statically bundled Feather glyph",
+      "role": "runtime",
+      "license": "MIT",
+      "verificationStatus": "ANDROID_RUNTIME_PASS",
+      "declaredRelevantPeers": {
+        "react": "*",
+        "react-native": "*"
+      }
+    },
+    {
+      "package": "@react-native/babel-preset",
+      "version": "0.88.1",
+      "purpose": "React Native Babel configuration",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS",
+      "declaredRelevantPeers": {
+        "@babel/core": "*"
+      }
+    },
+    {
+      "package": "@react-native/eslint-config",
+      "version": "0.88.1",
+      "purpose": "Template ESLint rules",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS"
+    },
+    {
+      "package": "@react-native/jest-preset",
+      "version": "0.88.1",
+      "purpose": "Template Jest environment and transforms",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS",
+      "declaredRelevantPeers": {
+        "react": "^19.2.3"
+      }
+    },
+    {
+      "package": "@react-native/metro-config",
+      "version": "0.88.1",
+      "purpose": "Template Metro configuration",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS"
+    },
+    {
+      "package": "@react-native/typescript-config",
+      "version": "0.88.1",
+      "purpose": "Template TypeScript configuration",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS"
+    },
+    {
+      "package": "@react-navigation/bottom-tabs",
+      "version": "7.22.0",
+      "purpose": "Home and Storage tabs",
+      "role": "runtime",
+      "license": "MIT",
+      "verificationStatus": "ANDROID_RUNTIME_PASS",
+      "declaredRelevantPeers": {
+        "@react-navigation/native": "^7.5.2",
+        "react": ">= 18.2.0",
+        "react-native": "*",
+        "react-native-safe-area-context": ">= 4.0.0",
+        "react-native-screens": ">= 4.0.0"
+      }
+    },
+    {
+      "package": "@react-navigation/native",
+      "version": "7.5.2",
+      "purpose": "Navigation container",
+      "role": "runtime",
+      "license": "MIT",
+      "verificationStatus": "ANDROID_RUNTIME_PASS",
+      "declaredRelevantPeers": {
+        "react": ">= 18.2.0",
+        "react-native": "*"
+      }
+    },
+    {
+      "package": "@react-navigation/native-stack",
+      "version": "7.21.1",
+      "purpose": "Typed native Details stack",
+      "role": "runtime",
+      "license": "MIT",
+      "verificationStatus": "ANDROID_RUNTIME_PASS",
+      "declaredRelevantPeers": {
+        "@react-navigation/native": "^7.5.2",
+        "react": ">= 18.2.0",
+        "react-native": "*",
+        "react-native-safe-area-context": ">= 4.0.0",
+        "react-native-screens": ">= 4.0.0"
+      }
+    },
+    {
+      "package": "@reduxjs/toolkit",
+      "version": "2.16.0",
+      "purpose": "Redux state and deterministic RTK Query probe",
+      "role": "runtime",
+      "license": "MIT",
+      "verificationStatus": "ANDROID_RUNTIME_PASS",
+      "declaredRelevantPeers": {
+        "react": "^16.9.0 || ^17.0.0 || ^18 || ^19"
+      }
+    },
+    {
+      "package": "@testing-library/react-native",
+      "version": "14.1.0",
+      "purpose": "Form and query component tests",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS",
+      "declaredRelevantPeers": {
+        "react": ">=19.0.0",
+        "react-native": ">=0.78",
+        "test-renderer": "^1.0.0"
+      }
+    },
+    {
+      "package": "@types/jest",
+      "version": "29.5.14",
+      "purpose": "Jest TypeScript declarations",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS"
+    },
+    {
+      "package": "@types/react",
+      "version": "19.3.3",
+      "purpose": "React TypeScript declarations",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS"
+    },
+    {
+      "package": "eslint",
+      "version": "8.57.1",
+      "purpose": "Static lint check",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS"
+    },
+    {
+      "package": "jest",
+      "version": "29.7.0",
+      "purpose": "Test runner",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS"
+    },
+    {
+      "package": "prettier",
+      "version": "2.8.8",
+      "purpose": "Template source formatting",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS"
+    },
+    {
+      "package": "react",
+      "version": "19.3.0",
+      "purpose": "React component runtime from the template",
+      "role": "runtime",
+      "license": "MIT",
+      "verificationStatus": "ANDROID_RUNTIME_PASS"
+    },
+    {
+      "package": "react-hook-form",
+      "version": "7.92.0",
+      "purpose": "Controlled diagnostic form state",
+      "role": "runtime",
+      "license": "MIT",
+      "verificationStatus": "ANDROID_RUNTIME_PASS",
+      "declaredRelevantPeers": {
+        "react": "^16.8.0 || ^17 || ^18 || ^19"
+      }
+    },
+    {
+      "package": "react-native",
+      "version": "0.88.1",
+      "purpose": "React Native framework and Android runtime",
+      "role": "runtime",
+      "license": "MIT",
+      "verificationStatus": "ANDROID_RUNTIME_PASS",
+      "declaredRelevantPeers": {
+        "react": "^19.3.0"
+      },
+      "declaresCodegen": true
+    },
+    {
+      "package": "react-native-keychain",
+      "version": "11.0.0",
+      "purpose": "Android OS-protected credential round trip",
+      "role": "runtime",
+      "license": "MIT",
+      "verificationStatus": "ANDROID_RUNTIME_PASS",
+      "declaredRelevantPeers": {
+        "react": ">=19.1.1",
+        "react-native": ">=0.82.0"
+      },
+      "declaresCodegen": true
+    },
+    {
+      "package": "react-native-safe-area-context",
+      "version": "5.11.1",
+      "purpose": "Safe areas for diagnostics",
+      "role": "runtime",
+      "license": "MIT",
+      "verificationStatus": "ANDROID_RUNTIME_PASS",
+      "declaredRelevantPeers": {
+        "react": "*",
+        "react-native": "*"
+      },
+      "declaresCodegen": true
+    },
+    {
+      "package": "react-native-screens",
+      "version": "4.30.1",
+      "purpose": "Native navigation screens and Fabric integration",
+      "role": "runtime",
+      "license": "MIT",
+      "verificationStatus": "ANDROID_RUNTIME_PASS",
+      "declaredRelevantPeers": {
+        "react": "*",
+        "react-native": "*"
+      },
+      "declaresCodegen": true
+    },
+    {
+      "package": "react-redux",
+      "version": "9.3.1",
+      "purpose": "React bindings for the Redux provider and actions",
+      "role": "runtime",
+      "license": "MIT",
+      "verificationStatus": "ANDROID_RUNTIME_PASS",
+      "declaredRelevantPeers": {
+        "react": "^18.0 || ^19"
+      }
+    },
+    {
+      "package": "test-renderer",
+      "version": "1.3.1",
+      "purpose": "Test renderer compatible with React 19.3 and RNTL 14",
+      "role": "development",
+      "license": "MIT",
+      "verificationStatus": "LOCKED_INSTALL_PASS",
+      "declaredRelevantPeers": {
+        "react": "^19.0.0"
+      }
+    },
+    {
+      "package": "typescript",
+      "version": "6.0.3",
+      "purpose": "Static type check",
+      "role": "development",
+      "license": "Apache-2.0",
+      "verificationStatus": "LOCKED_INSTALL_PASS"
+    },
+    {
+      "package": "zod",
+      "version": "4.6.7",
+      "purpose": "Required-field validation schema",
+      "role": "runtime",
+      "license": "MIT",
+      "verificationStatus": "ANDROID_RUNTIME_PASS"
+    }
+  ]
+}

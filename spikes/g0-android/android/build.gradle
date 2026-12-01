@@ -1,0 +1,35 @@
+buildscript {
+    ext {
+        buildToolsVersion = "37.0.0"
+        minSdkVersion = 24
+        compileSdkVersion = 37
+        targetSdkVersion = 36
+        ndkVersion = "27.1.12297006"
+        kotlinVersion = "2.2.0"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+    }
+}
+
+if (System.getProperty("os.name").startsWith("Windows")) {
+    // Register before the React root plugin evaluates the Android modules.
+    // Ninja can shorten clang++.exe to a name that loses C++ driver detection.
+    subprojects { module ->
+        ["com.android.application", "com.android.library"].each { pluginId ->
+            module.pluginManager.withPlugin(pluginId) {
+                module.extensions.getByName("androidComponents").finalizeDsl { androidDsl ->
+                    androidDsl.defaultConfig.externalNativeBuild.cmake.cppFlags.add("--driver-mode=g++")
+                }
+            }
+        }
+    }
+}
+
+apply plugin: "com.facebook.react.rootproject"
