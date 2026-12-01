@@ -1,4 +1,5 @@
 /android/gradlew text eol=lf
+/ios/bundle-orbit.sh text eol=lf
 
 # Use LF for the product files covered by Prettier.
 /*.js text eol=lf

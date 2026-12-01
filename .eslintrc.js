@@ -13,7 +13,12 @@ module.exports = {
   ],
   overrides: [
     {
-      files: ['App.tsx', 'index.js', 'src/**/*.{js,jsx,cjs,mjs,ts,tsx}'],
+      files: [
+        'App.tsx',
+        'index.js',
+        'index.*.js',
+        'src/**/*.{js,jsx,cjs,mjs,ts,tsx}',
+      ],
       rules: {
         'module-boundaries': 'error',
       },

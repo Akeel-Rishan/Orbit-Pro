@@ -1,6 +1,19 @@
+import com.android.build.api.variant.BuildConfigField
+
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
+
+def orbitRows = [
+    academicDebug: [environment: "development", metroRoot: "index"],
+    academicRelease: [environment: "academic-release", metroRoot: "index.academic-release"],
+    commercialDebug: [environment: "local", metroRoot: "index.commercial"],
+]
+
+// The React Native Gradle Plugin gives this environment override precedence.
+if (System.getenv("ENTRY_FILE")) {
+    throw new GradleException("Orbit Pro entry selection is fixed by the native build.")
+}
 
 /**
  * This is the configuration block to customize your React Native Android app.
@@ -21,7 +34,7 @@ react {
     //   The list of variants to that are debuggable. For those we're going to
     //   skip the bundling of the JS bundle and the assets. Default is "debug", "debugOptimized".
     //   If you add flavors like lite, prod, etc. you'll have to list your debuggableVariants.
-    // debuggableVariants = ["liteDebug", "liteDebugOptimized", "prodDebug", "prodDebugOptimized"]
+    debuggableVariants = ["academicDebug", "commercialDebug"]
 
     /* Bundling */
     //   A list containing the node command and its flags. Default is just 'node'.
@@ -37,7 +50,7 @@ react {
     // bundleAssetName = "MyApplication.android.bundle"
     //
     //   The entry file for bundle generation. Default is 'index.android.js' or 'index.js'
-    // entryFile = file("../js/MyApplication.android.js")
+    entryFile = file("../../index.academic-release.js")
     //
     //   A list of extra flags to pass to the 'bundle' commands.
     //   See https://github.com/react-native-community/cli/blob/main/docs/commands.md#bundle
@@ -79,20 +92,48 @@ android {
 
     namespace "com.orbitpro.dev"
     defaultConfig {
-        applicationId "com.orbitpro.dev"
+        applicationId "com.orbitpro"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
     }
+    buildFeatures {
+        buildConfig true
+    }
+    flavorDimensions "product"
+    productFlavors {
+        academic {
+            dimension "product"
+        }
+        commercial {
+            dimension "product"
+            applicationId "com.orbitpro.commercial"
+        }
+    }
     buildTypes {
         debug {
+            applicationIdSuffix ".dev"
             signingConfig signingConfigs.debug
         }
         release {
+            applicationIdSuffix ".academic"
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
+    }
+}
+
+androidComponents {
+    beforeVariants(selector().all()) { variant ->
+        variant.enable = orbitRows.containsKey(variant.name)
+    }
+    onVariants(selector().all()) { variant ->
+        def row = orbitRows[variant.name]
+        variant.buildConfigFields.put("ORBIT_ENVIRONMENT",
+            new BuildConfigField("String", '"' + row.environment + '"', null))
+        variant.buildConfigFields.put("ORBIT_METRO_ROOT",
+            new BuildConfigField("String", '"' + row.metroRoot + '"', null))
     }
 }
 

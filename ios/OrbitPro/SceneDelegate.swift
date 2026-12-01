@@ -32,6 +32,14 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     reactNativeFactory?.startReactNative(
       withModuleName: "OrbitPro",
       in: window,
+      initialProperties: [
+        "orbitBuild": [
+          "variant": "academic",
+          "environment": Bundle.main.object(forInfoDictionaryKey: "OrbitEnvironment") as? String ?? "",
+          "buildType": Bundle.main.object(forInfoDictionaryKey: "OrbitBuildType") as? String ?? "",
+          "applicationId": Bundle.main.bundleIdentifier ?? "",
+        ]
+      ],
       connectionOptions: connectionOptions
     )
 

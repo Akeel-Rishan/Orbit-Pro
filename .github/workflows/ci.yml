@@ -128,13 +128,13 @@ jobs:
           java -version
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
             "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
-      - name: Assemble the product debug APK
+      - name: Assemble the academic debug APK
         working-directory: android
-        run: ./gradlew :app:assembleDebug --console=plain --no-daemon --max-workers=3
-      - name: Upload the product debug APK
+        run: ./gradlew :app:assembleAcademicDebug --console=plain --no-daemon --max-workers=3
+      - name: Upload the academic debug APK
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: orbit-pro-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: orbit-pro-android-academic-debug
+          path: android/app/build/outputs/apk/academic/debug/app-academic-debug.apk
           if-no-files-found: error
           retention-days: 7

@@ -11,6 +11,8 @@ module.exports = {
   ],
   collectCoverageFrom: [
     'index.js',
+    'index.academic-release.js',
+    'index.commercial.js',
     'App.tsx',
     'src/**/*.{js,jsx,ts,tsx}',
     '!src/**/*.d.ts',

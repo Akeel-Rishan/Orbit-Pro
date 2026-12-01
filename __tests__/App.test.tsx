@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react-native';
 import { AppRegistry } from 'react-native';
 import App from '../App';
+import { academicDevelopment, academicRelease } from '../src/config/academic';
+import { commercialLocal } from '../src/config/commercial';
 import * as appStore from '../src/app/store';
 
 jest.mock(
@@ -16,16 +18,21 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-test('registers and renders Orbit Pro with a store that survives re-render', async () => {
+function loadRegisteredRoot(entry: string) {
   const register = jest.spyOn(AppRegistry, 'registerComponent');
-  const makeStore = jest.spyOn(appStore, 'makeStore');
-  jest.requireActual('../index');
+  jest.requireActual(entry);
   const registration = register.mock.calls.find(([key]) => key === 'OrbitPro');
+  register.mockRestore();
   if (!registration) {
     throw new Error('The product entry did not register OrbitPro');
   }
-  const RegisteredApp = registration[1]();
-  const app = await render(<RegisteredApp />);
+  return registration[1]();
+}
+
+test('starts and retains the store from the academic development entry', async () => {
+  const makeStore = jest.spyOn(appStore, 'makeStore');
+  const RegisteredApp = loadRegisteredRoot('../index');
+  const app = await render(<RegisteredApp orbitBuild={academicDevelopment} />);
   expect(makeStore).toHaveBeenCalledTimes(1);
   const store = makeStore.mock.results[0].value;
   const startedState = store.getState();
@@ -33,10 +40,70 @@ test('registers and renders Orbit Pro with a store that survives re-render', asy
   expect(screen.getByRole('header', { name: 'Orbit Pro' })).toBeVisible();
   expect(startedState.bootstrap.phase).toBe('started');
 
-  await app.rerender(<RegisteredApp />);
+  await app.rerender(<RegisteredApp orbitBuild={academicDevelopment} />);
 
   expect(makeStore).toHaveBeenCalledTimes(1);
   expect(store.getState()).toBe(startedState);
+});
+
+test('academic release blocks mismatched metadata and starts with its own row', async () => {
+  const RegisteredApp = loadRegisteredRoot('../index.academic-release');
+  const makeStore = jest.spyOn(appStore, 'makeStore');
+  const request = jest
+    .spyOn(globalThis, 'fetch')
+    .mockRejectedValue(new Error('Unexpected request'));
+  const diagnostic = jest.spyOn(console, 'info').mockImplementation(() => {});
+  const app = await render(<RegisteredApp orbitBuild={academicDevelopment} />);
+
+  expect(
+    screen.getByRole('header', { name: 'Orbit Pro is unavailable' }),
+  ).toBeVisible();
+  expect(screen.queryByRole('header', { name: 'Orbit Pro' })).toBeNull();
+  expect(makeStore).not.toHaveBeenCalled();
+  expect(request).not.toHaveBeenCalled();
+  expect(diagnostic).toHaveBeenCalledWith(
+    'Orbit Pro startup unavailable',
+    'build-mismatch',
+  );
+
+  await app.rerender(<RegisteredApp orbitBuild={academicRelease} />);
+
+  expect(screen.getByRole('header', { name: 'Orbit Pro' })).toBeVisible();
+  expect(makeStore.mock.results[0].value.getState().bootstrap.phase).toBe(
+    'started',
+  );
+  expect(request).not.toHaveBeenCalled();
+});
+
+test('commercial local stays unavailable and rejects academic metadata', async () => {
+  const RegisteredApp = loadRegisteredRoot('../index.commercial');
+  const makeStore = jest.spyOn(appStore, 'makeStore');
+  const request = jest
+    .spyOn(globalThis, 'fetch')
+    .mockRejectedValue(new Error('Unexpected request'));
+  const diagnostic = jest.spyOn(console, 'info').mockImplementation(() => {});
+  const app = await render(<RegisteredApp orbitBuild={commercialLocal} />);
+
+  expect(
+    screen.getByRole('header', { name: 'Orbit Pro is unavailable' }),
+  ).toBeVisible();
+  expect(diagnostic).toHaveBeenCalledWith(
+    'Orbit Pro startup unavailable',
+    'commercial-unconfigured',
+  );
+
+  await app.rerender(<RegisteredApp orbitBuild={academicDevelopment} />);
+
+  expect(
+    screen.getByRole('header', { name: 'Orbit Pro is unavailable' }),
+  ).toBeVisible();
+  expect(diagnostic).toHaveBeenLastCalledWith(
+    'Orbit Pro startup unavailable',
+    'build-mismatch',
+  );
+  expect(screen.queryByRole('header', { name: 'Orbit Pro' })).toBeNull();
+  expect(makeStore).not.toHaveBeenCalled();
+  expect(request).not.toHaveBeenCalled();
 });
 
 test('starts the injected store and keeps it across a re-render', async () => {

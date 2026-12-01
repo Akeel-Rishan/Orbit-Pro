@@ -4,7 +4,7 @@
   "private": true,
   "packageManager": "npm@10.9.4",
   "scripts": {
-    "android": "react-native run-android",
+    "android": "react-native run-android --mode academicDebug --appId com.orbitpro.dev",
     "ios": "react-native run-ios",
     "lint": "eslint . --ext .js,.jsx,.cjs,.mjs,.ts,.tsx --rulesdir tools/eslint-rules --max-warnings 0",
     "format:check": "prettier --check \"{*.{js,jsx,cjs,mjs,ts,tsx},{src,__tests__,tests,tools}/**/*.{js,jsx,cjs,mjs,ts,tsx}}\" .eslintrc.js .prettierrc.js app.json package.json tsconfig.json",

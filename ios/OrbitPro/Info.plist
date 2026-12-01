@@ -36,6 +36,10 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
+	<key>OrbitBuildType</key>
+	<string>$(ORBIT_BUILD_TYPE)</string>
+	<key>OrbitEnvironment</key>
+	<string>$(ORBIT_ENVIRONMENT)</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
