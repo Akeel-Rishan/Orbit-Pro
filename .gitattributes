@@ -14,3 +14,4 @@
 /__tests__/** text=auto eol=lf
 /tests/** text=auto eol=lf
 /tests/fixtures/** !text !eol
+/tools/** text=auto eol=lf

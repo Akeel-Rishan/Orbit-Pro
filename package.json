@@ -6,18 +6,20 @@
   "scripts": {
     "android": "react-native run-android",
     "ios": "react-native run-ios",
-    "lint": "eslint . --ext .js,.jsx,.cjs,.mjs,.ts,.tsx --max-warnings 0",
-    "format:check": "prettier --check \"{*.{js,jsx,cjs,mjs,ts,tsx},{src,__tests__,tests}/**/*.{js,jsx,cjs,mjs,ts,tsx}}\" .eslintrc.js .prettierrc.js app.json package.json tsconfig.json",
-    "format": "prettier --write \"{*.{js,jsx,cjs,mjs,ts,tsx},{src,__tests__,tests}/**/*.{js,jsx,cjs,mjs,ts,tsx}}\" .eslintrc.js .prettierrc.js app.json package.json tsconfig.json",
+    "lint": "eslint . --ext .js,.jsx,.cjs,.mjs,.ts,.tsx --rulesdir tools/eslint-rules --max-warnings 0",
+    "format:check": "prettier --check \"{*.{js,jsx,cjs,mjs,ts,tsx},{src,__tests__,tests,tools}/**/*.{js,jsx,cjs,mjs,ts,tsx}}\" .eslintrc.js .prettierrc.js app.json package.json tsconfig.json",
+    "format": "prettier --write \"{*.{js,jsx,cjs,mjs,ts,tsx},{src,__tests__,tests,tools}/**/*.{js,jsx,cjs,mjs,ts,tsx}}\" .eslintrc.js .prettierrc.js app.json package.json tsconfig.json",
     "start": "react-native start",
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm test -- --ci --runInBand --watch=false"
   },
   "dependencies": {
+    "@reduxjs/toolkit": "2.16.0",
     "react": "19.3.0",
     "react-native": "0.88.1",
-    "react-native-safe-area-context": "5.11.1"
+    "react-native-safe-area-context": "5.11.1",
+    "react-redux": "9.3.1"
   },
   "devDependencies": {
     "@babel/core": "7.29.16",

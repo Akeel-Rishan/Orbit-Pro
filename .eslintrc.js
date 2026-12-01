@@ -13,6 +13,12 @@ module.exports = {
   ],
   overrides: [
     {
+      files: ['App.tsx', 'index.js', 'src/**/*.{js,jsx,cjs,mjs,ts,tsx}'],
+      rules: {
+        'module-boundaries': 'error',
+      },
+    },
+    {
       files: ['**/*.ts', '**/*.tsx'],
       rules: {
         '@typescript-eslint/no-explicit-any': 'error',
