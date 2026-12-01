@@ -1,7 +1,21 @@
 module.exports = {
   preset: '@react-native/jest-preset',
-  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/spikes/'],
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '<rootDir>/(android|ios|spikes)/',
+    '<rootDir>/tests/fixtures/',
+    '<rootDir>/(?:.*/)?(build|coverage|dist)/',
+  ],
   transformIgnorePatterns: [
     'node_modules/(?!((jest-)?react-native|@react-native(-community)?|react-native-safe-area-context|react-redux|@reduxjs/toolkit|immer)/)',
   ],
+  collectCoverageFrom: [
+    'index.js',
+    'App.tsx',
+    'src/**/*.{js,jsx,ts,tsx}',
+    '!src/**/*.d.ts',
+    '!src/**/__tests__/**',
+    '!src/**/*.{test,spec}.{js,jsx,ts,tsx}',
+  ],
+  coverageReporters: ['text', 'json-summary', 'lcovonly'],
 };

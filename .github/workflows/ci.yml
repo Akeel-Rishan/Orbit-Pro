@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: .
+
+jobs:
+  quality:
+    name: Product quality
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked dependencies
+        run: |
+          expected_npm="$(node -p 'require("./package.json").packageManager.slice(4)')"
+          if [[ "$(npm --version)" != "$expected_npm" ]]; then
+            npm install --global --ignore-scripts "npm@$expected_npm"
+          fi
+          test "$(npm --version)" = "$expected_npm"
+          npm ci --no-audit
+      - name: Verify product and collect coverage
+        run: npm run verify -- --coverage
+      - name: Upload product coverage
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: product-jest-coverage
+          path: |
+            coverage/coverage-summary.json
+            coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 14
+
+  security:
+    name: Dependency and secret scans
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        id: checkout
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Audit locked npm dependencies
+        run: |
+          expected_npm="$(node -p 'require("./package.json").packageManager.slice(4)')"
+          if [[ "$(npm --version)" != "$expected_npm" ]]; then
+            npm install --global --ignore-scripts "npm@$expected_npm"
+          fi
+          test "$(npm --version)" = "$expected_npm"
+          npm audit --include=dev --audit-level=high --registry=https://registry.npmjs.org
+      - name: Scan the tracked source snapshot with Gitleaks 8.30.0
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        run: |
+          scan_dir="$(mktemp -d "$RUNNER_TEMP/orbit-secrets.XXXXXX")"
+          mkdir "$scan_dir/source"
+          git checkout-index --all --prefix="$scan_dir/source/"
+          curl --fail --silent --show-error --location --retry 3 --output "$scan_dir/gitleaks.tar.gz" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz
+          echo "79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e  $scan_dir/gitleaks.tar.gz" | sha256sum --check
+          tar -xf "$scan_dir/gitleaks.tar.gz" -C "$scan_dir" gitleaks
+          cd "$scan_dir"
+          result=0
+          ./gitleaks dir source --redact=100 --no-banner --exit-code=9 || result=$?
+          case "$result" in
+            0) echo "Secret scan completed with zero findings." ;;
+            9) echo "::error::Secret scan found possible credentials." ;;
+            *) echo "::error::Secret scanner failed to complete (exit $result)." ;;
+          esac
+          exit "$result"
+
+  android-debug:
+    name: Android debug build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked dependencies
+        run: |
+          expected_npm="$(node -p 'require("./package.json").packageManager.slice(4)')"
+          if [[ "$(npm --version)" != "$expected_npm" ]]; then
+            npm install --global --ignore-scripts "npm@$expected_npm"
+          fi
+          test "$(npm --version)" = "$expected_npm"
+          npm ci --no-audit
+      - name: Install Temurin JDK 17.0.21.1+2
+        run: |
+          jdk_dir="$(mktemp -d "$RUNNER_TEMP/orbit-jdk.XXXXXX")"
+          curl --fail --silent --show-error --location --retry 3 --output "$jdk_dir/jdk.tar.gz" \
+            https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz
+          echo "0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4  $jdk_dir/jdk.tar.gz" | sha256sum --check
+          tar -xf "$jdk_dir/jdk.tar.gz" -C "$jdk_dir" --strip-components=1
+          echo "JAVA_HOME=$jdk_dir" >> "$GITHUB_ENV"
+          echo "$jdk_dir/bin" >> "$GITHUB_PATH"
+      - name: Install required Android SDK components
+        run: |
+          java -version
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+      - name: Assemble the product debug APK
+        working-directory: android
+        run: ./gradlew :app:assembleDebug --console=plain --no-daemon --max-workers=3
+      - name: Upload the product debug APK
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: orbit-pro-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
