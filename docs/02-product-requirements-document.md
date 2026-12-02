@@ -7,7 +7,7 @@
 |---|---|
 | Document ID | OP-PROD-002 |
 | Version | 1.0 |
-| Status | Proposed — pending product owner approval |
+| Status | Proposed overall. Step 16 academic design decisions are owner approved |
 | Date | 30 November 2026 |
 | Predecessor | OP-PROD-001 — Product Vision & Business Proposal v1.0 |
 | Product | Orbit Pro |
@@ -69,9 +69,10 @@ A = academic release (IN3210); C = commercial discovery release; F = future. P0 
 | Space news feed, details, source attribution | P0 | P0 | — |
 | Debounced search, filter chips, no-results state | P0 | P0 | — |
 | Persistent user-scoped favourites | P0; local | P0; cloud + local | — |
-| Profile, settings and persistent dark mode | P1; bonus theme planned | P0 | — |
+| Authenticated name and logout via Profile | P0 | P0 | — |
+| Persistent Light/Dark theme | P1; selected enhancement, follows system by default | P0 | — |
 | Pagination and pull-to-refresh | P1 | P0 | — |
-| Last-successful cached content / offline recovery | P1 | P0 | — |
+| Persistent article caching | P1; deferred pending rights, retention and security approval. Core offline feedback and Retry remain required | P0 | — |
 | Account recovery, deletion, privacy controls | Not required beyond logout | P0 | — |
 | Monitoring, controlled beta and store readiness | Baseline diagnostics | P0 | — |
 | Contextual learning experiment | — | P1; separately approved | P0 for learning release |
@@ -89,8 +90,8 @@ Each requirement below describes observable behaviour. Implementation choices an
 |---|---|---|
 | FR-AUTH-01 | A/C P0 | Login: validate required username/email (provider-dependent) and password; invalid input shows field-level errors without a network request. Valid credentials open authenticated navigation and display the user's name. |
 | FR-AUTH-02 | A P0 | Simulated registration: validate name, username, email, password and confirmation; submit to DummyJSON; on success disclose simulation and return to login. Do not imply the new account can authenticate. Provide documented demo credentials in the academic build only. |
-| FR-AUTH-03 | A/C P0 | Secure session: persist tokens using OS-protected Keychain/Keystore; never persist tokens in AsyncStorage/MMKV, Redux persistence, logs or analytics. On relaunch resolve session before showing private screens; invalid sessions return to login, transient network failures allow safe recovery. |
-| FR-AUTH-04 | A/C P0 | Logout: clear local credentials, private cached state and pending private requests; reset navigation and prevent back navigation to private screens. Commercial remote revocation is performed according to provider capabilities; failure must not be misrepresented as confirmed revocation. |
+| FR-AUTH-03 | A/C P0 | Persist session tokens only in OS-protected Keychain/Keystore. On academic cold start, require successful online identity verification before private admission. Unresolved validity goes to neutral revalidation or Recovery. Safely clear invalid sessions before Login and preserve potentially usable credentials on transient failures. |
+| FR-AUTH-04 | A/C P0 | Close private navigation immediately at logout intent, fence pending private work and clear local credentials and private memory. Acknowledge academic local success only after prior secure mutations settle or are discarded and authoritative readback confirms credential absence. A pre-durable-cutoff crash can lose the unacknowledged intent. Local completion and provider-confirmed remote revocation are distinct outcomes. |
 | FR-AUTH-05 | C P0 | Real registration and account verification: create persistent accounts through selected provider; handle duplicate email, verification, expired links and resend; unverified users cannot access capabilities requiring verified identity. |
 | FR-AUTH-06 | C P0 | Account recovery: provide password reset, session expiry/refresh handling and appropriate rate-limit feedback. Recovery responses must avoid unnecessary account enumeration. |
 | FR-AUTH-07 | C P0 | Account deletion: require confirmation and appropriate reauthentication; initiate deletion of user-owned data, revoke sessions, provide status and disclose any legitimate retention exceptions. |
@@ -99,23 +100,23 @@ Each requirement below describes observable behaviour. Implementation choices an
 
 | ID | Release | Requirement and acceptance criteria |
 |---|---|---|
-| FR-NAV-01 | A/C P0 | Separate auth and authenticated flows; Home and Favourites bottom tabs; Home-to-Details stack. Route parameters typed throughout; Details accepts an article ID, never an entire article object. |
-| FR-NAV-02 | A/C P0 | Favourites can open the same article Details experience. Back returns to the originating context without losing the relevant list/search state during ordinary navigation. |
-| FR-DISC-01 | A/C P0 | Home loads public space news and displays cards with image or fallback, title and summary/status. Show publisher and date where available. Invalid/missing optional fields do not crash the app. |
+| FR-NAV-01 | A/C P0 | Separate auth and authenticated flows and provide Home and Favourites bottom tabs. Each opens the same typed Details experience using only the article ID. For A, these are the two tabs and a labelled Profile header action is available on private screens, including Details. |
+| FR-NAV-02 | A/C P0 | Ordinary Details Back restores its originating tab, results, list scroll position and appropriate accessibility focus. For Home, also retain typed input, committed query and selected publisher. |
+| FR-DISC-01 | A/C P0 | Home loads public space news and displays cards with title and summary/status. Show publisher and date where available. Academic image placeholders apply until provider-specific display rights are confirmed. Invalid or missing optional fields use safe fallbacks. |
 | FR-DISC-02 | A/C P0 | Initial loading, empty results and request failure are distinct. Error includes retry; background refresh preserves usable content and visibly indicates refresh state. |
 | FR-DISC-03 | A P1 / C P0 | Support pull-to-refresh and paginated feed browsing; prevent duplicate IDs and concurrent duplicate page requests; failed page requests can retry without discarding existing items. |
-| FR-DISC-04 | A P1 / C P0 | Previously loaded feed data can be displayed offline with last-updated indicator; reconnect enables refresh. Never label stale cache as freshly retrieved. Cache only content permitted by applicable source terms. |
-| FR-DET-01 | A/C P0 | Details independently requests data using article ID; shows available image, title, summary, publisher, publication date and favourite state. Handle missing article, network failure and retry. Cached data may supplement but must not replace the required independent fetch attempt. |
+| FR-DISC-04 | A P1 deferred / C P0 | Academic persistent article caching awaits rights, retention and security approval. If approved, permitted offline content shows its last-updated indicator and reconnect enables refresh after applicable session revalidation. Core offline/unavailable feedback and Retry remain required for A. |
+| FR-DET-01 | A/C P0 | Details independently requests data by article ID and shows available title, summary, publisher, publication date, image or placeholder, and favourite state. A uses image placeholders until provider-specific display rights are confirmed. Handle missing article, network failure and Retry. Eligible in-memory or approved cached data can supplement the independent fetch. |
 | FR-DET-02 | A/C P0 | Original source opens through a safe HTTP(S) link; invalid or unsupported URLs fail gracefully. Do not represent an API summary as the full original article. |
 
 ### 5.3 Smart search — compulsory twist
 
 | ID | Release | Requirement and acceptance criteria |
 |---|---|---|
-| FR-SRCH-01 | A/C P0 | Keyword search: trim input and debounce requests using a proposed 500 ms delay after the latest keystroke. A rapid sequence of keystrokes shorter than the delay produces one new search request for the final term, excluding explicit retries or existing requests. |
-| FR-SRCH-02 | A/C P0 | Publisher filter chips: provide All plus supported sources, show selected state and permit resetting. Selected publisher and debounced keyword combine in the same query; changing either resets pagination. |
+| FR-SRCH-01 | A/C P0 | Trim the effective keyword and use a trailing debounce after the latest meaningful edit. The interval is 500 ms for A and proposed at 500 ms for C. Rapid uncached typing within the delay produces one final effective search, excluding explicit retries or in-flight requests. |
+| FR-SRCH-02 | A/C P0 | Provide All plus supported sources, show selected state and combine the selection with the committed keyword. A selects one publisher or All and applies publisher changes to the committed keyword while visibly pending input awaits its own commit. Changing either effective value resets pagination. |
 | FR-SRCH-03 | A/C P0 | Distinct search-loading, error and no-results states. On a successful empty response display a clear message and action to clear search/filters; do not treat network failure as zero results. |
-| FR-SRCH-04 | A/C P0 | Stale request handling: an older response must not overwrite newer query results; current query and result state remain coherent. Clearing the query restores browse mode; resetting filters restores All. |
+| FR-SRCH-04 | A/C P0 | Older responses cannot overwrite the active query. Clear text cancels debounce and clears the keyword while retaining the publisher. Reset publisher selects All and retains the committed keyword. Clear all cancels debounce and returns to empty keyword and All. |
 | FR-SRCH-05 | A P1 / C P0 | Accessible input and filter labels; search results remain usable with keyboard open, large text and narrow screens. If offline search is unavailable, explicitly communicate the limitation rather than implying complete results. |
 
 ### 5.4 Favourites and personal library
@@ -123,8 +124,8 @@ Each requirement below describes observable behaviour. Implementation choices an
 | ID | Release | Requirement and acceptance criteria |
 |---|---|---|
 | FR-FAV-01 | A/C P0 | Add/remove favourites from both Home and Details. Changes update all visible instances consistently; one item appears at most once per user. |
-| FR-FAV-02 | A/C P0 | Favourites tab lists saved articles, supports removal and opens Details by ID. Empty library includes a route back to discovery. |
-| FR-FAV-03 | A/C P0 | Persist favourites across app restarts; scope storage by stable user identity. Account A's saved items must never appear to account B. Storage failure is visible and recoverable rather than falsely reporting durable success. |
+| FR-FAV-02 | A/C P0 | Favourites lists saved articles, supports removal and opens Details by ID. Academic Favourites orders newest saved first with a deterministic canonical ID tie-break. Confirmed empty library offers a route back to discovery. |
+| FR-FAV-03 | A/C P0 | Persist favourites across restarts scoped to the stable verified user identity. Academic entries contain canonical article IDs and save timestamps only until additional metadata retention rights are approved. Keep accounts isolated. Show storage failure and recovery before reporting durable success. |
 | FR-FAV-04 | C P0 | Cloud synchronisation: authenticated users can retrieve their library on another device; backend enforces ownership for every read/write; sync retries safely without duplicate items. |
 | FR-FAV-05 | C P0 | Offline changes: maintain durable pending operations and reconcile on reconnection. Proposed conflict policy: server-ordered accepted mutations, idempotent operation IDs and explicit removals; final sync semantics require architecture approval. Show pending/failed state where relevant. |
 | FR-FAV-06 | A/C P0 | If a saved article is removed by provider, retain only permitted saved metadata and show unavailable status; allow removal. If no metadata retention is permitted, retain only allowed identifiers and an unavailable placeholder. |
@@ -133,8 +134,8 @@ Each requirement below describes observable behaviour. Implementation choices an
 
 | ID | Release | Requirement and acceptance criteria |
 |---|---|---|
-| FR-SET-01 | A/C P0 | Display current user's name in header or profile; expose logout. Profile information reflects authenticated user, not hardcoded display data. |
-| FR-SET-02 | A P1 / C P0 | Persistent light/dark theme toggle applies across screens, navigation and system bars; selected mode is restored on restart. This is the selected academic bonus feature. |
+| FR-SET-01 | A/C P0 | Display the actual authenticated user’s name and expose logout. In A, both are accessible through the labelled Profile header action on private screens, including Details. |
+| FR-SET-02 | A P1 / C P0 | Persistent Light/Dark is the selected academic enhancement. Follow system preference by default. Apply the explicit choice across screens, navigation and system bars and restore it on restart. |
 | FR-SET-03 | C P0 | Provide privacy policy, terms, contact/support and account deletion access. Optional analytics controls and consent are implemented according to applicable policy/legal requirements. |
 | FR-LEARN-01 | C P1 / F | Test a small editorially reviewed contextual explanation linked to selected discoveries, with references. No AI-generated scientific claims or full lesson system required for initial releases. |
 
@@ -161,7 +162,7 @@ Each requirement below describes observable behaviour. Implementation choices an
 | Discover | Home → article card → Details → original source | Missing images or removed item; fallback/error |
 | Search | Enter term → debounce → select publisher → results → Details | No match → clear; failed request → retry; older response ignored |
 | Save | Home/Details → favourite → Library → restart → verify saved item | Duplicate prevented; storage failure reported |
-| Return offline | Launch with existing session/cache → stale banner → reconnect → refresh | No cache → informative offline state; expired session handled securely |
+| Return offline | Cold launch or unresolved session → neutral Recovery → reconnect and verify identity online → Home | Expose Retry and preserve recoverable credentials. Persistent article caching and the proposed foreground allowance are deferred for A |
 | Commercial sync | Device A saves → pending/accepted → Device B retrieves → both converge | Conflict/retry handled without duplicate rows |
 | Exit | Profile → logout → auth screen | Revocation uncertainty recorded; private access removed locally |
 | Delete (commercial) | Settings → confirmation → reauthenticate → deletion status | Failed request remains retryable; no false deletion confirmation |
@@ -280,9 +281,9 @@ Requirements and their IDs are stable once approved. Changes must record reason,
 
 ## 15. Approval and next deliverable
 
-Status: proposed; no approval, implementation, test or market validation is claimed by this document.
+Status: the Step 16 academic design decisions are owner approved. Wider product approval, implementation, testing and market validation remain separate.
 
-Proposed decisions: academic/commercial release split, discovery-first scope, 500 ms search debounce, persistent dark mode bonus, commercial cloud library, proposed quality/analytics targets and deferred learning experiment. Product owner approval is required before baselining. Current technical and legal constraints must be checked in their respective follow-on specifications.
+The approved 500 ms academic search debounce, selected persistent theme enhancement and related design decisions are recorded in the [Step 16 owner-review closure](decisions/decision-register.md#2026-12-02--phase-4-step-16-owner-review-closure). The broader release split, discovery-first scope, commercial cloud library, quality and analytics targets, and deferred learning experiment retain their existing review status. Current technical and legal constraints remain subject to their respective specifications.
 
 Next document: OP-PROD-003 — MVP Scope & Business Workflow Specification. It will specify the exact release boundaries, screen journeys, state transitions, business exceptions and detailed acceptance workflows. Follow with assignment traceability and technical architecture before implementation.
 

@@ -8,7 +8,7 @@
 | Document ID | OP-PROD-003 |
 | Version | 1.0 |
 | Date | 1 December 2026 |
-| Status | Proposed — pending product owner approval |
+| Status | Proposed overall. Step 16 academic design decisions are owner approved |
 | Owner | Product owner / founder |
 | Predecessors | OP-PROD-001 Product Vision & Business Proposal v1.0; OP-PROD-002 PRD v1.0 |
 | Platforms / language | Android and iOS / English-first |
@@ -17,7 +17,7 @@
 
 ## 1. Purpose and governing scope
 
-This specification elaborates the proposed product direction and the **proposed, not yet approved** PRD into observable behaviours and testable user workflows. It does not approve new requirements, select a commercial backend, establish legal rights or claim implementation. Requirement IDs refer to OP-PROD-002; new WF, SCR and AC identifiers are workflow, screen and scenario references, not replacement requirements. If this document conflicts with the PRD or assignment, stop and record a change decision; mandatory assignment requirements cannot be waived.
+This specification elaborates the broader proposed product direction and PRD into observable behaviours and testable user workflows. The Step 16 owner approval applies to the recorded academic design decisions. Backend selection, legal rights and implementation remain separate. FR and NFR identifiers refer to OP-PROD-002. WF, SCR and AC identify workflows, screens and scenarios. Resolve conflicts with the PRD or assignment through change control while preserving mandatory assignment requirements.
 
 The MVP enables a curious beginner or space enthusiast to sign in, discover relevant space news, find articles through smart search, understand the available summary, open original sources and retain discoveries in a personal library. It validates the discovery and retention portion of the longer-term discovery-to-learning journey. It does not establish that users will pay for the future platform.
 
@@ -36,7 +36,7 @@ A = academic release; C = commercial discovery release; F = future. P0 blocks th
 | SC-03 | Typed auth/main navigation, Home and Favourites tabs, Details | P0 | P0 | FR-NAV-01–02 |
 | SC-04 | Discovery cards, source/date, loading/empty/error/retry | P0 | P0 | FR-DISC-01–02 |
 | SC-05 | Pagination and pull-to-refresh | P1 | P0 | FR-DISC-03 |
-| SC-06 | Cached content and offline recovery | P1 | P0 | FR-DISC-04 |
+| SC-06 | Cached content and offline recovery | Persistent article cache P1 deferred. Explicit offline feedback and Retry remain required | P0 | FR-DISC-04 |
 | SC-07 | Independently fetched Details and original source link | P0 | P0 | FR-DET-01–02 |
 | SC-08 | Debounced search, publisher chips, empty state, stale response protection | P0 | P0 | FR-SRCH-01–04 |
 | SC-09 | Enhanced search accessibility/offline communication | P1 | P0 | FR-SRCH-05; NFR-03–04 still apply to A |
@@ -92,7 +92,7 @@ flowchart TD
   P -->|C only| X[Account deletion / privacy]
 ```
 
-The diagram represents logical journeys, not an approved React Navigation topology. Typed parameters and originating-context back behaviour are required; specific navigator nesting is deferred. Search is integrated into Home, not a separate required tab. Profile is proposed as a third tab; it may be a settings entry point if it preserves access to name/logout and theme.
+The diagram shows logical journeys. The academic topology approved at Step 16 uses two bottom tabs, Home and Favourites, with Smart Search in Home. A labelled Profile header action on private screens, including Details, opens Profile. Actual authenticated name and logout remain A-P0. Both tabs have their own Details history and pass only the canonical article ID. Ordinary Back restores the originating tab, applicable query, typed input, publisher selection, results, scroll position and accessibility focus. [Owner-approved UX contract](design/ux-user-flows-and-design-system.md#information-architecture)
 
 | Screen ID | Screen / release | Required contents and interactions | State requirements |
 |---|---|---|---|
@@ -113,7 +113,7 @@ All essential controls use accessible labels, Feather icons, central theme token
 
 ### WF-01 — Cold start and session restoration (FR-AUTH-03, FR-FAV-03, FR-SET-02)
 
-Preconditions: app installed; credentials and local records may exist. Start with a neutral session-resolution view, not a private screen. Read secure storage, resolve provider session/expiry and stable identity; use trusted provider refresh/validation when necessary. Load only that identity's private records. Restore theme when delivered. Enter authenticated navigation only when access is resolved. With no credentials or definitively invalid session, remove unusable credentials and show login. A transient transport/storage failure is not invalid credentials: show recovery/retry and sign-in escape. Never display the previous account's name/library while loading another account. Offline entry to private cached data is permitted only under an approved secure session policy; if identity cannot be safely resolved, deny private access and offer retry. Architecture must define offline expiry, refresh and trust boundaries.
+Start at neutral session resolution. Check the protected logout guard before resolving the stored credential. A requires successful online verification of the stable identity before cold-start private admission. Load only that verified identity’s private records and restore the selected theme when implemented. Confirm a clean slot or safely clear a definitively invalid session before Login. Transient transport or storage failures enter neutral revalidation or Recovery with Retry and a safe account-switch path. Keep the previous name and library hidden while access is unresolved. The academic five-minute foreground allowance is deferred. C offline admission requires its own approved session policy.
 
 ### WF-02 — Login (FR-AUTH-01,03, FR-SET-01)
 
@@ -136,7 +136,7 @@ Register through selected real provider; duplicate/invalid email or credentials 
 
 ### WF-05 — Logout (FR-AUTH-04, BR-04)
 
-Confirm only if there is meaningful unsynced work or a destructive choice. On logout intent immediately block private UI, invalidate the current session generation, cancel/ignore pending private requests and clear in-memory private state. Clear secure credentials and reset auth navigation; Back must not reopen private screens. Local favourites may remain as isolated user-owned records for same verified identity; no cross-account exposure. In C attempt provider revocation within its documented capabilities; local logout and confirmed remote revocation are distinct outcomes. If local credential clearing fails, keep private access blocked, communicate failure and offer retry; implementation must prove restart cannot silently restore a logged-out session (durable logout guard/recovery design). If server revocation fails, disclose that local access ended but remote revocation could not be confirmed; never claim all devices signed out. Pending C operations must remain safely scoped, not sent with another user's credentials.
+Confirm only if there is meaningful unsynced work or a destructive choice. At logout intent immediately close the private tree and Back history, retire the current generation, cancel or ignore pending private work and clear private memory. Keep retained favourites isolated for the same future verified identity. A reports local completion only after prior secure mutations settle or are discarded and authoritative readback confirms credential absence. Attempt and verify the guard before deletion where possible. Guard-only success protects restart but leaves local completion pending. Uncertain clearance stays blocked with Retry. A crash before either durable cutoff can lose the unacknowledged intent and allow normal online restoration of a still-valid old record. C reports local cutoff independently of provider-confirmed remote revocation, discloses uncertainty and keeps pending operations scoped to their owner.
 
 ### Session states (proposed logical model)
 
@@ -159,7 +159,7 @@ Confirm only if there is meaningful unsynced work or a destructive choice. On lo
 
 ### WF-06 — Browse the discovery feed (FR-DISC-01–02)
 
-Home starts default browsing with empty keyword and All publishers (proposed session default). Request space news from the configured provider. Render validated items with ID, title and summary/status; image failure uses fallback; publisher/date displayed when available and not fabricated. Sort/order follows provider contract and approved query policy, proposed newest-first where supported. Exclude unusable records without stable identity; malformed response that cannot safely be interpreted is an error, not empty. Record query identity and retrieval time if caching enabled.
+Academic Home starts browsing with empty keyword and All publishers. Request space news from the configured provider. Render validated items with ID, title and summary/status, showing publisher and date where available. Use image placeholders for A until provider-specific display rights are confirmed. Sort/order follows provider contract and approved query policy, proposed newest-first where supported. Exclude unusable records without stable identity. Malformed responses that cannot be interpreted safely enter error recovery. Record query identity and retrieval time if caching is approved.
 
 Initial pending → loading placeholder; successful nonempty → cards; successful zero → browse empty; failed without usable data → error with retry. Retry uses the same current query. With usable data and refresh failure, keep cards and show nonblocking failure and age. Rate limiting is distinct and retry must respect guidance. No indefinite spinner. Cards navigate by content ID; favourite action does not accidentally open Details.
 
@@ -169,26 +169,26 @@ Pull-to-refresh requests first page of current query, retaining previously usabl
 
 ### WF-08 — Article details and source link (FR-DET-01–02, FR-NAV-02)
 
-Tap Home or Favourites item; pass typed article ID only. Details independently attempts detail retrieval; cache can supplement, including during network failure if permitted, but does not replace fetch attempt. Render provider title, summary, source and available date/image; do not imply a summary is full article. Favourite state derives from shared user library. Handle missing/removed item with unavailable placeholder and remove action if saved; a transient error is not removal. External link must be valid HTTP(S); invalid/missing URL disables opening with explanation. Prefer HTTPS where provided. Link opening failure preserves Details; no arbitrary custom schemes or embedded privileged browser bridge. Returning to origin preserves list/search state during normal navigation.
+Open Details from Home or Favourites by typed article ID only. Each valid entry independently attempts retrieval and may show eligible same-ID data from memory or an approved cache while it loads. Render the provider title, summary, source and available date. Label the text as a summary. A uses image placeholders until provider-specific display rights are confirmed. Favourite state comes from the shared scoped library. A confirmed missing item stays removable if saved. Transient failure preserves prior availability. Open only valid HTTP(S) source links through the OS browser, preferably HTTPS. Invalid or missing URLs disable opening with an explanation. A browser-open error keeps Details available. Ordinary Back restores the originating tab, applicable query, typed input, publisher, results, scroll position and appropriate accessibility focus.
 
 ## 7. Smart search workflow (mandatory twist)
 
 ### WF-09 — Search and publisher filtering (FR-SRCH-01–05)
 
 1. User types a keyword into Home search input. Maintain immediate visible raw text separately from effective query.
-2. Trim the search term; proposed trailing-edge debounce is 500 ms after latest meaningful input. Cancel prior timer on new input/unmount. Rapid typing within the interval produces one effective query for the final term, excluding existing requests, explicit retries or cache reuse.
-3. Publisher chips contain All and provider-supported names; active selection visually and semantically indicated. Proposed single selection at a time. When keyword/filter changes, reset pagination and create a new query generation. Filter changes apply to the committed keyword; if typing is pending, coalesce with the final term or clearly represent the effective query. Never present results for a different query as current.
+2. Trim the search term. For A, trailing-edge debounce is 500 ms after the latest meaningful input. Cancel the prior timer on new input or unmount. Rapid typing within the interval produces one effective query for the final term, excluding existing requests, explicit retries or cache reuse.
+3. Publisher chips contain All and provider-supported names. Show active selection visually and semantically. A selects one supported publisher or All. Apply publisher changes to the committed keyword and keep pending input visibly pending until it commits. When effective keyword or publisher changes, reset pagination and create a new query generation. Show results only for the active query.
 4. Query identity includes normalized keyword, publisher and pagination context. Deduplicate identical requests where appropriate; accept/display results only for the active generation and identity.
 5. During debounce/loading, show searching feedback; if displaying old items, explicitly label them as previous results rather than matching the pending term. New query failure exposes retry. Successful zero results shows “No discoveries found” with clear search and/or reset filters actions.
-6. Clear text cancels timer and immediately restores unsearched browse for current publisher; reset filters selects All; Clear all resets both. Back from Details restores current search and list context. No raw search terms are sent to analytics by default.
-7. Offline: if permitted exact-query cached results exist, label stale and show retrieval time. Otherwise communicate search unavailable offline. Do not filter an incomplete local list and imply it represents complete provider results.
+6. Clear text cancels debounce and immediately restores unsearched browse for the current publisher. Reset publisher selects All while retaining the committed keyword. Pending text stays pending until it commits. Clear all cancels debounce and resets both inputs. Details Back restores the originating query, typed input, publisher, results, position and appropriate focus. Exclude raw search terms from analytics by default.
+7. For A, persistent article caching is deferred. Show explicit offline search limitations and Retry while admitted. If validity is unresolved, use neutral Recovery and require online identity verification before private work resumes. C exact-query cached results require permission and must show freshness.
 
 | Event | Effective query | Expected UI |
 |---|---|---|
 | Type M → Ma → Mars rapidly | Mars after debounce | Searching then Mars results |
-| Select NASA while committed Mars | Mars + NASA | Selected chip; page reset |
-| Change to ESA while prior response active | Mars + ESA | Older NASA response ignored for display |
-| Clear keyword | Empty + ESA | Browse ESA |
+| Select SpaceNews while committed Mars | Mars + SpaceNews | Selected chip and page reset |
+| Change to NASA while prior response active | Mars + NASA | Older SpaceNews response ignored for display |
+| Clear keyword | Empty + NASA | Browse NASA |
 | Reset filters | Existing term + All | Unfiltered publisher search |
 | Clear all | Empty + All | Default discovery |
 | Successful zero response | Same current query | Empty with recovery |
@@ -202,11 +202,11 @@ Idle/browse → Debouncing → Loading(query, generation) → Results / Empty / 
 
 ### WF-10 — Save/remove and persistence (FR-FAV-01–03)
 
-Preconditions: authenticated stable identity and article ID. Add a unique favourite by (identity, namespaced content ID); store only permitted display snapshot and saved timestamp. The same action from Home or Details updates the shared state and Favourites. A repeated add is idempotent; a repeated removal of an absent item succeeds as a no-op. Proposed optimistic UI: pending indicator while persistence is outstanding; confirmed saved only after durable local write, or C durable pending operation. On write failure revert to last known durable state or clearly mark unsaved and offer retry; no silent data loss. Rapid taps must converge to last accepted intent through ordered operations; do not let slower completion overwrite a later intent. Remove across all views. Avoid destructive clear-all feature in MVP.
+Preconditions are an authenticated stable identity and a canonical article ID. Add a unique favourite by identity and namespaced content ID. In A, persist only the ID and save timestamp until metadata retention is approved. The same action from Home or Details updates the shared state and Favourites. A repeated add is idempotent, and removing an absent item succeeds as a no-op. While persistence is outstanding, show pending status. A confirms a save only after a durable local write. C retains its durable pending-operation contract. On write failure retain the last known durable state or clearly mark unsaved and offer Retry. Serialize rapid changes so the last accepted intent wins. Remove across all views. Destructive clear-all is outside MVP scope.
 
 ### WF-11 — Restore library and unavailable content (FR-FAV-02–03,06)
 
-Hydrate the current user's saved records on launch or successful login; keep hydration distinct from empty library. If read fails, show recovery rather than overwriting storage with empty data. Proposed ordering newest saved first with deterministic ID tie-break. Empty CTA returns Home. Open saved item by ID; attempt independent detail retrieval. Provider-confirmed removal marks unavailable, preserving only legally permitted metadata or identifier placeholder. Do not mark missing based on connectivity failure; allow user to remove even unavailable entries. On logout hide records; on same verified identity restore them per retention policy. On different identity never show them; test restart and account switch.
+After verified admission, hydrate only the current user’s records. Show hydration until a read completes. Failed reads preserve storage and offer Retry without an empty-library action or writes. A orders items newest saved first, breaking ties by canonical article ID. Confirmed empty offers Home. Open Details by ID and fetch independently. Provider-confirmed removal marks an item unavailable and leaves it removable. A stores only canonical ID and save timestamp pending metadata retention approval. Connectivity failure preserves the prior availability state. Logout hides the library. The same verified identity can restore retained records after restart, and other identities see only their own data.
 
 ### WF-12 — Commercial cloud synchronisation (FR-FAV-04–05)
 
@@ -228,7 +228,7 @@ Unavailable content status is orthogonal to persistence/sync status; it is not e
 
 ### WF-13 — Connectivity and cache (FR-DISC-04, FR-SRCH-05, NFR-07)
 
-Connectivity indicator is advisory; actual requests may fail even while connected. On loss, retain permitted last-successful data when identity/cache policy allows; show stale/offline indicator and retrieval time. No cache → informative offline state and retry. A-P1 offline support may be deferred, but core A errors/retry and persistent favourites remain mandatory. C local favourite operations work offline with durable queue subject to safe session policy. On reconnect refresh current query once with normal dedup/backoff; reconcile pending operations only for current authenticated identity. Cache TTL, maximum capacity, eviction, rights, and offline session validity remain open. No assertion that every article/image is available offline. If commercial content rights prohibit caching necessary fields, resolve provider/requirement conflict before launch rather than silently breaking either obligation.
+Connectivity is advisory. A shows explicit offline/unavailable feedback and Retry. Unresolved validity goes to neutral revalidation or Recovery before private work resumes. The academic foreground allowance and persistent article caching are deferred. Core error recovery and scoped restart-persistent favourites remain mandatory. C local favourite operations require a durable queue and a safe session policy. When admitted after reconnect, refresh the current query once with normal deduplication and backoff. Reconcile pending operations only for their verified owner. Cache rights, TTL, capacity and eviction need separate approval. Any approved stale data carries a retrieval-time label.
 
 | Failure | Presentation | Recovery |
 |---|---|---|
@@ -249,7 +249,7 @@ Connectivity indicator is advisory; actual requests may fail even while connecte
 
 ### WF-14 — Theme and profile (FR-SET-01–02)
 
-Show actual authenticated user's name; optional avatar only if valid. Profile exposes logout. Proposed default follows system theme until a user selects Light or Dark; explicit selection applies to all screens, navigation and system bars and is persisted on device. Restore after restart without showing inconsistent private information. On write failure explain that the choice could not be retained and offer retry. Theme preference scope is proposed device-level, not cross-account data; confirm in data specification. Dark mode is A-P1 bonus and C-P0. Verify contrast and readable content in both themes.
+Show the actual authenticated user’s name and logout in Profile through the labelled academic header action. Both remain A-P0. Persistent Light/Dark is the selected A-P1 enhancement and C-P0. A follows system preference by default. Apply the explicit choice across screens, navigation and system bars, persist it on device and restore it on restart. If a write fails, show that the choice could not be retained and offer Retry. Verify contrast and readable content in both themes.
 
 ### WF-15 — Commercial privacy and deletion (FR-SET-03, FR-AUTH-07)
 
@@ -287,30 +287,30 @@ These are proposed minimum behavioural scenarios, not executed tests. P0 failure
 | AC-03 | A/C | Invalid credentials / 429 / timeout → login → distinct safe feedback, no private access | AUTH-01; NFR-07 |
 | AC-04 | A | Valid simulated registration → success → clear simulation notice and Login; no invented session | AUTH-02 |
 | AC-05 | A/C | Valid session + saved item → restart → correct identity and favourite restored | AUTH-03; FAV-03 |
-| AC-06 | A/C | Expired session or transient restore failure → launch → appropriate invalid vs recovery path | AUTH-03 |
-| AC-07 | A/C | Logout with late private response → Back/restart → no prior private access | AUTH-04; BR-04 |
-| AC-08 | A/C | Secure store clear fails → logout → private access blocked and retry; no false success | AUTH-04 |
+| AC-06 | A/C | Expired session or transient restore failure → launch → appropriate invalid vs recovery path. A mounts private routes only after successful online verification. | AUTH-03 |
+| AC-07 | A/C | Logout with late private response closes Back access at intent. For A, after confirmed guard or credential cutoff, restart cannot restore the old session. A pre-cutoff crash can lose unacknowledged intent and permit restoration only after successful online verification. | AUTH-04; BR-04 |
+| AC-08 | A/C | Secure-store clearance uncertain → private access blocked with Retry. A local success requires settled prior secure work and authoritative credential absence. | AUTH-04 |
 | AC-09 | A/C | Live feed response → Home → cards and attribution; missing image fallback | DISC-01 |
 | AC-10 | A/C | Initial loading / empty / network error → Home → distinct states and retry | DISC-02 |
 | AC-11 | A/C | Usable feed + failed refresh → refresh → content retained with error/freshness feedback | DISC-02 |
 | AC-12 | A P1/C | Repeated end-of-list calls → one continuation request, deduplicated merge | DISC-03 |
 | AC-13 | A P1/C | Next page fails / cursor repeats → no duplicate/unbounded request; retry available | DISC-03 |
 | AC-14 | A/C | Tap card → typed ID route and independent Details fetch; no whole object route | NAV-01; DET-01 |
-| AC-15 | A/C | Saved item → Details → back → originating library/search state preserved | NAV-02 |
+| AC-15 | A/C | Home search result or saved item → Details → Back → restore originating tab, applicable query/input/publisher, results, scroll and accessibility focus | NAV-02 |
 | AC-16 | A/C | Missing detail / bad URL → unavailable or error; invalid link not opened | DET-01–02 |
 | AC-17 | A/C | Uncached M/Ma/Mars within 500 ms → advance timer → one final effective query | SRCH-01 |
 | AC-18 | A/C | Search term + publisher chip → combined query, pagination reset | SRCH-02 |
 | AC-19 | A/C | Old query resolves after new query → old result cannot overwrite current | SRCH-04 |
 | AC-20 | A/C | Zero matches vs timeout → empty CTA vs retry error | SRCH-03 |
 | AC-21 | A/C | Clear text/reset chips → correct browse state, no stale timer restoring old search | SRCH-04 |
-| AC-22 | A P1/C | Search offline → permitted stale exact-query result or explicit unavailable message | SRCH-05; DISC-04 |
+| AC-22 | A P1 cache deferred / C | Search offline → explicit unavailable message for A, or permitted stale exact-query result under the applicable approved policy | SRCH-05; DISC-04 |
 | AC-23 | A/C | Add from Home and Details → consistent shared state and single library item | FAV-01–02 |
 | AC-24 | A/C | Rapid toggles and slow persistence → final accepted intent retained | FAV-01,03 |
 | AC-25 | A/C | Storage write/read failure → visible recovery, no false durable success or empty overwrite | FAV-03 |
 | AC-26 | A/C | Account A saves → logout → B login → no A records; A relogin restores if retained | FAV-03; BR-04 |
 | AC-27 | A/C | Provider removes saved article → permitted placeholder, remove still works | FAV-06 |
 | AC-28 | A P1/C | Theme toggle → restart → selected theme restored across screens | SET-02 |
-| AC-29 | A P1/C | Network disconnect/reconnect → labelled permitted cache then controlled refresh | DISC-04 |
+| AC-29 | A P1 cache deferred / C | If cache is approved, disconnect/reconnect → labelled permitted cache then controlled refresh after applicable identity revalidation | DISC-04 |
 | AC-30 | C | Register/verify including expired link and resend → only verified privileges granted | AUTH-05 |
 | AC-31 | C | Recovery request/expired reset link → safe non-enumerating recovery | AUTH-06 |
 | AC-32 | C | Device A save → server accepted → B refresh → same library | FAV-04 |
@@ -383,12 +383,12 @@ Preserve PRD §10 targets: 20 interviews, target 100 invited/consenting beta par
 | OD-08 | Premium willingness to pay, pricing, payments | Product; after validation; outside MVP |
 | OD-09 | Guest browsing and verification gating UX | Product; before C design freeze |
 | OD-10 | Deadline capacity and optional A-P1 deferrals | Product/engineering; continuously |
-| WD-01 | Proposed 500 ms debounce, single publisher, clear/reset semantics and newest-first policy | Product/UX/API review |
-| WD-02 | Secure offline session admission, logout durability and pending-work policy | Architecture/security; before relevant implementation |
-| WD-03 | Theme default/scope, profile entry and library ordering | Product/UX/data review |
+| WD-01 | A design approved at Step 16 for 500 ms trailing debounce, single publisher plus All, pending-input handling and clear/reset semantics | Runtime evidence at G3 |
+| WD-02 | A design approved for online cold-start admission and durable local logout boundary. Foreground allowance deferred. Commercial policy open | A runtime evidence at G2 and G4. C decision at G6 |
+| WD-03 | A design approved for Profile header entry, system-first persistent theme and newest-saved-first library ordering with deterministic ID ties | Runtime evidence in the applicable navigation, settings and library steps |
 | WD-04 | Form validation limits, safe error mapping and rate limit policies | API/security review |
 | WD-05 | C deletion state/status route, reauthentication and backup retention | Product/security; before C account deletion |
 
-Approval requested: retain A/C release split, scope SC-01–16, workflows WF-01–16, compulsory smart-search semantics, proposed favourite behaviour, initial non-goals and evidence-based gates. PRD priorities remain governing until changed by explicit approval. Record any approved deviation in the decision register with affected requirements, risks, acceptance scenarios and release impact. No approval, implementation, test or commercial readiness is asserted here.
+The [Step 16 owner-review closure](decisions/decision-register.md#2026-12-02--phase-4-step-16-owner-review-closure) records the approved academic design decisions and deferrals. The broader A/C split, scope SC-01–16, workflows WF-01–16, non-goals and release gates retain their existing review status. Implementation, runtime verification and commercial readiness remain separate.
 
 **Next document: OP-PROD-004 — Assignment Traceability Matrix.** Map every PDF obligation to requirements, workflow/screen identifiers, test cases, code artifacts and submission evidence; then proceed to technical architecture.

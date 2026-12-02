@@ -128,11 +128,39 @@ Technically verified for Android release on the Pixel 8 and Pixel 4 emulator pro
 
 ## 2026-12-01 — Phase 2, Step 10 academic session decision
 
-**WD-02 / ADR-004 · Proposed, owner approval pending.** Deny private admission on cold start or unresolved identity. Preserve usable credentials during transient recovery. An already verified foreground A session may use loaded data and eligible same-scope local favourite actions for up to five minutes from the last successful current-user check, ending sooner at the access-expiry bound or loss of validity evidence. Revalidate online before resuming private work. Commercial offline admission and revocation remain G6 decisions. [Proposed academic offline policy](../security/security-and-privacy-specification.md#proposed-a-wd-02-offline-policy)
+**WD-02 / ADR-004 · Step 10 proposal.** Deny private admission on cold start or unresolved identity. Preserve usable credentials during transient recovery. The proposed five-minute allowance would have let an already verified foreground A session use loaded data and eligible same-scope local favourite actions. Step 16 superseded this proposal for A. Commercial offline admission and revocation remain G6 decisions. [Step 16 owner review](#2026-12-02--phase-4-step-16-owner-review-closure)
 
 **Proposed local logout contract.** Fence the current generation and replace its private route tree immediately. Confirm a protected restore-denial guard before deleting the old credential where possible. Report local success only when all prior secure mutations have settled or been discarded and an authoritative read confirms credential absence. A confirmed guard blocks restart even when deletion fails. A process restart cannot recover a logout intent for which neither durable change succeeded. [Ordered logout and failure cases](../security/security-and-privacy-specification.md#durable-local-logout)
 
-**Verified evidence and open proof.** G0 established completed Android synthetic Keychain write/read/clear around ordinary process restart. Step 09 verified matching identity on DummyJSON login and refresh; the OpenAPI documents cookie clearing and prior-token revocation remains unverified. Step 25 must prove guard precedence after real force-stop with the old credential still present, along with native absence/error mapping and late-refresh fencing. Repeat account isolation with real library IO at Step 32. The owner must approve the WD-02 rule and accepted durability boundary before G2. [Step 06 device results](../verification/technology-baseline.md#device-results) · [Step 09 DummyJSON evidence](../architecture/api-integration-specification.md#dummyjson-academic-authentication) · [Step 10 QA matrix](../testing/testing-and-quality-assurance-plan.md#academic-session-and-logout-matrix)
+**Verified evidence and open proof.** G0 established completed Android synthetic Keychain write/read/clear around ordinary process restart. Step 09 verified matching identity on DummyJSON login and refresh. The OpenAPI documents cookie clearing, and prior-token revocation remains unverified. Step 25 must prove guard precedence after real force-stop with the old credential still present, along with native absence/error mapping and late-refresh fencing. Repeat account isolation with real library IO at Step 32. The design-level WD-02 approval below precedes that runtime evidence. [Step 06 device results](../verification/technology-baseline.md#device-results) · [Step 09 DummyJSON evidence](../architecture/api-integration-specification.md#dummyjson-academic-authentication) · [Step 10 QA matrix](../testing/testing-and-quality-assurance-plan.md#academic-session-and-logout-matrix)
+
+## 2026-12-02 — Phase 4, Step 16 owner-review closure
+
+**OWNER APPROVED — DESIGN VERIFIED, RUNTIME VERIFICATION PENDING.** The owner approved the academic UX contract on 2 December 2026 (Asia/Colombo). Step 17 wireframes can use it. [Step 16 UX contract](../design/ux-user-flows-and-design-system.md)
+
+### Owner approved for academic design
+
+| Decision | Approved outcome |
+|---|---|
+| **ADR-003 / ADR-009 / WD-03 · Navigation and Profile** | Use Home and Favourites as the two bottom tabs. A labelled Profile header action on private screens, including Details, opens Profile with the actual authenticated name and logout, both A-P0. Ordinary Details Back restores the original tab, committed query, typed input, selected publisher, results, scroll position and accessibility focus as applicable. |
+| **WD-01 / ADR-006 · Smart Search** | Use a 500 ms trailing debounce and one supported publisher plus All. Show typed input immediately. A publisher change while typing uses the committed term, with pending input visibly pending until commit. Clear text cancels debounce and clears the keyword while retaining the publisher. Reset publisher selects All and keeps the committed keyword. Clear all cancels debounce and clears both. Reset paging and guard against obsolete results when the effective query changes. |
+| **WD-02 / ADR-004 · Admission and logout** | Require successful online identity verification before cold-start private admission. Route unresolved validity to neutral revalidation or Recovery. At logout intent close the private tree immediately and fence prior work. Acknowledge local sign-out only after prior secure mutations settle or are discarded and authoritative readback confirms credential absence. A confirmed guard prevents old restoration but is insufficient to acknowledge local clearance on its own. |
+| **WD-02 / ADR-004 · Restart and revocation boundary** | A crash before either durable cutoff can lose the unacknowledged intent. If the old record still exists without a guard, it can be admitted only through normal successful online verification. Distinguish local sign-out from remote token revocation. DummyJSON bearer revocation remains unverified. Commercial revocation remains governed by the future approved provider. |
+| **OD-02 / ADR-006 · Interim content restrictions** | Use image placeholders until provider-specific display rights are confirmed. Persist only canonical article IDs and save timestamps in academic favourite entries until additional retention fields are approved. |
+| **WD-03 / OD-10 · Library order and A-P1 scope** | Order newest saved first, breaking equal timestamps by ascending canonical ID byte order per Step 08. Include persistent Light/Dark as the selected A-P1 enhancement and follow system preference by default. Retain pagination and pull-to-refresh as optional A-P1 scope for later steps. |
+
+### Deferred
+
+- The five-minute academic offline foreground admission allowance. An unresolved session stays behind the neutral gate. Resume private work after successful online revalidation.
+- Persistent article caching pending rights, retention and security approval. Retain explicit offline/unavailable feedback, Retry and restart-persistent scoped favourites.
+
+### Still unresolved
+
+- **OD-02** provider-specific image/display rights, additional saved fields and cache retention. Provider access and response shape are the verified evidence.
+- **WD-04** exact auth form limits, registration name mapping and provider rate-limit details. Keep safe inline validation and retry states in the wireframes.
+- Native guard precedence, authoritative readback on each supported adapter, late-result fencing, scoped library durability and both Details Back and focus paths require runtime evidence. Commercial provider admission and remote revocation remain G6 decisions.
+
+Closure reran the four document walkthroughs and confirmed **41 academic catalogue rows** plus **one commercial-only revocation reference**. The walkthroughs cover registration, Back from Details, failed library hydration and logout at the approved cutoff. This is design approval. G1 and the runtime gates retain their own evidence requirements. [Step 16 walkthroughs](../design/ux-user-flows-and-design-system.md#document-walkthroughs)
 
 [step10-wd02]: #2026-12-01--phase-2-step-10-academic-session-decision
 

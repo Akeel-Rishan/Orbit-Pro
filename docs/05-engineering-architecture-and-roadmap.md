@@ -25,9 +25,9 @@ The PRD defines what must be delivered; the workflow specification defines obser
 - **A:** Academic release. DummyJSON, simulated registration, local favourites, live discovery, smart search and mandatory submission evidence.
 - **C:** Commercial discovery release. Real accounts, secure cloud sync, durable offline functionality, privacy and operational readiness. C inherits relevant A behaviour, not A mock authentication.
 - **F:** Future releases. Learning expansion, events, advanced exploration, AI and monetisation are outside the initial critical path. FR-LEARN-01 is only a C-P1/F reviewed experiment.
-- **P0:** Blocking for the applicable release. **P1:** Deferrable with explicit approval. No compulsory assignment behaviour may be deferred. A-P1 pagination, offline caching and dark theme are planned, not prerequisites for the base assignment marks; theme is the selected bonus.
+- **P0:** Blocking for the applicable release. **P1:** Deferrable with explicit approval. Compulsory assignment behaviour remains required. A-P1 pagination and pull-to-refresh remain optional. Persistent Light/Dark is the selected A-P1 enhancement. Persistent article caching is deferred pending rights, retention and security approval.
 
-Architecture decisions below are proposals. Provider contracts, legal rights, exact dependency versions, device support, offline session admission and commercial sync rules must be verified and approved at their corresponding gates. No build, test, database, deployment or commercial launch is claimed.
+The architecture retains its proposed status overall. The Step 16 academic design decisions are owner approved. Provider contracts, legal rights, exact dependency versions, device support and commercial offline admission and sync retain their corresponding verification and approval gates. [Step 16 owner decisions][step16]
 
 ## 2. Architecture drivers and design constraints
 
@@ -254,7 +254,7 @@ stateDiagram-v2
 4. Only after approved admission, mount authenticated navigation and hydrate the correct user's library. Library hydration failure does not erase data or report an empty library.
 5. Use AppState and network changes for bounded refresh/reconnect. If identity becomes unresolved, protect private routes and mutations according to approved policy.
 
-Default until WD-02 approved: unresolved identity cannot access private content/library or perform private operations. C offline library operations require an explicitly approved admission policy. A cached profile alone is not admission proof. If implementing durable offline sessions, verify expiry, revocation exposure, local protection and account deletion semantics before enabling them.
+The approved A WD-02 design requires successful online identity verification before cold-start private admission. When validity is unresolved, show neutral revalidation or Recovery and close private views and operations. The proposed five-minute foreground allowance is deferred. C offline library operations require a separate approved admission policy. [Step 16 owner decisions][step16]
 
 ### 7.2 Navigation topology
 
@@ -274,7 +274,7 @@ flowchart TD
     SET --> LEG[Legal/support C only]
 ```
 
-Both Details routes use the same implementation and accept only a typed canonical article ID; Home and Favourites retain independent stack context. Returning from Details preserves the originating query and list state where practical. Auth transition replaces the navigation tree so back cannot re-enter private screens after logout. C verification/reset deep links require strict scheme/path validation and provider-verified token handling; do not expose secrets in route logs. Share/deep-link is not the compulsory twist; no general sharing system required for A.
+Both Details routes use the same implementation and accept only a typed canonical article ID. The two academic bottom tabs, Home and Favourites, retain independent stacks. Ordinary Back restores the originating tab, results, scroll position and accessibility focus, plus Home’s committed query, typed input and selected publisher. A labelled Profile header action is available on private screens, including Details. Logout closes the old tree and private Back history at intent. Restart protection begins at the confirmed durable cutoff. C verification and reset links require strict scheme/path validation and provider-verified token handling with secrets excluded from route logs. General sharing remains outside A scope. [Step 16 owner decisions][step16]
 
 ## 8. Authentication and isolation design
 
@@ -373,7 +373,7 @@ Proposed defaults from OP-TECH-001: 15-second bounded request timeout; at most t
 
 ### 10.2 A local library
 
-Choose a deterministic scope encoding using build environment/provider/verified subject; validate identity boundaries and schema version. Store only permitted metadata with namespaced content IDs and saved timestamp. Newest-saved-first is the proposed order (WD-01/03); tie-break by stable ID. Use a per-scope serialized read/modify/write pipeline with idempotent set-saved intent rather than ambiguous concurrent toggles. All views read the same projection; pending changes may be shown but success is confirmed only after awaited durable write. If the adapter cannot provide the necessary interruption guarantees, document its limitations and use a verified stronger persistence mechanism rather than falsely claiming atomicity. On failure preserve last known state, expose retry, and avoid overwriting unreadable storage with an empty list. Capture and check generation on queued completions. A restart restores the correct identity and library; another account must never see it. Removed articles retain permitted identifiers/metadata only and remain removable.
+Choose a deterministic scope encoding using build environment/provider/verified subject; validate identity boundaries and schema version. In A, store only canonical article ID and save timestamp until additional retention rights are approved. Order newest saved first with an ascending canonical ID tie-break under WD-03. Use a per-scope serialized read/modify/write pipeline with idempotent set-saved intent. All views read the same projection. Show pending changes and confirm success only after an awaited durable write. If the adapter falls short of the required interruption guarantees, document the limitation and use a verified stronger persistence mechanism. On failure preserve the last known state, expose Retry and protect unreadable storage from an empty overwrite. Check generation on queued completions. On restart load only the online-verified user’s library. Provider-confirmed unavailable articles remain removable. [Step 16 owner decisions][step16]
 
 ### 10.3 Proposed commercial conceptual schema (not executable DDL)
 
@@ -486,7 +486,7 @@ Each step lists the outcome, governing reference and minimum exit evidence. Ever
 
 | Step | Engineering outcome | Required exit evidence |
 |---|---|---|
-| 16 | Define primary user journeys and information architecture aligned to SCR-01–07 | Reviewed flow diagrams and screen states; no new feature scope |
+| 16 | Define primary user journeys and information architecture aligned to SCR-01–07 | **OWNER APPROVED — DESIGN VERIFIED, RUNTIME VERIFICATION PENDING.** 41 academic state rows and one commercial-only reference. [Step 16 owner decisions][step16] |
 | 17 | Produce wireframes and interaction specifications for normal, loading, empty, error, offline and recovery states | Screen/state mapping, keyboard and accessibility plan, clear A/C differences |
 | 18 | Implement semantic design tokens, typography, spacing, colour and Feather icon integration | Theme token inventory, contrast checks and native icon rendering |
 | 19 | Implement reusable accessible UI primitives and status components | Component tests, labelled controls, touch target evidence, small/large layout checks |
@@ -534,7 +534,7 @@ Each step lists the outcome, governing reference and minimum exit evidence. Ever
 
 | Step | Engineering outcome | Required exit evidence |
 |---|---|---|
-| 36 | Implement permitted cache and reconnect recovery if A-P1 capacity/rights allow; otherwise safe explicit offline error | AC-22,29 if delivered; documented rights policy, stale label and no misleading empty state; C debt retained |
+| 36 | Provide explicit offline/unavailable and reconnect recovery. Keep A-P1 persistent article caching deferred until rights, retention and security approval | AC-22/29 as applicable. Explicit Retry and no misleading empty state. Cache evidence required only if later approved |
 | 37 | Audit responsive layouts, screen-reader labels, touch targets, keyboard, contrast and Feather use | AC-40; reference device/viewport matrix; fix blockers |
 | 38 | Expand unit/component tests for auth validation, reducers/repository, debounce, filters and error states | At least 3 meaningful tests plus risk-based suite; coverage report and reviewed exclusions |
 | 39 | Execute integration/E2E for login, feed, detail, save, restart, smart search, logout and failures | AC-01–29 applicable scenarios; Maestro/Jest evidence, live provider checks separated from deterministic tests |
@@ -692,3 +692,5 @@ Review the A/C boundary, module ownership, query/persistence contracts, security
 - `04-technology-stack-and-engineering-standards-specification.md`, v1.0 — candidate stack, G0–G8 gates, architecture standards and ADRs. Its official technical references are carried forward; no new package compatibility or current policy verification was executed for this architecture document.
 
 **End of specification.**
+
+[step16]: decisions/decision-register.md#2026-12-02--phase-4-step-16-owner-review-closure
