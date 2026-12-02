@@ -9,6 +9,9 @@ jest.mock(
   'react-native-safe-area-context',
   () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
 );
+jest.mock('@react-native-vector-icons/feather/static', () => ({
+  Feather: () => null,
+}));
 
 // The first native-preset render loads and transforms React Native modules.
 jest.setTimeout(15_000);

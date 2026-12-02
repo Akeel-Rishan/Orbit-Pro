@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Orbit Pro · Step 17 wireframes</title>
+<style>
+  :root { color-scheme: light; font: 100%/1.45 system-ui, sans-serif; background: #ecece8; color: #222321; }
+  :root[data-large] { font-size: 150%; }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; }
+  h1, h2, h3, p, figure { margin: 0; }
+  p + p { margin-block-start: .6rem; }
+  a { color: inherit; text-underline-offset: .16em; }
+  button, input, select { font: inherit; color: inherit; }
+  button, a, select, input { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  button, select, input, .button { border: 1px solid var(--line, #6c6d66); border-radius: .375rem; background: var(--sheet, #fff); padding: .55rem .65rem; min-height: 48px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .65; }
+  .button { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  .primary { background: var(--ink, #21231f); color: var(--sheet, #fff); border-color: var(--ink, #21231f); font-weight: 650; }
+  .primary:focus-visible { outline-color: var(--ink, #21231f); }
+  .subtle { color: var(--muted, #53554e); }
+  .small { font-size: .875rem; }
+  .mono { font: .75rem/1.5 ui-monospace, Consolas, monospace; letter-spacing: .03em; }
+  .masthead { max-width: 1120px; margin: 0 auto; padding: 1.7rem 1.25rem 1.15rem; border-bottom: 1px solid #babbb3; }
+  .masthead h1 { font: 600 clamp(1.75rem, 4vw, 2.45rem)/1.13 Georgia, serif; margin-bottom: .4rem; }
+  .board { max-width: 1120px; margin: 0 auto; padding: 1.2rem; display: grid; grid-template-columns: minmax(15rem, 1fr) minmax(0, 420px) minmax(13rem, 1fr); gap: 1.5rem; align-items: start; }
+  .rail { min-width: 0; display: grid; gap: 1rem; overflow-wrap: anywhere; }
+  .rail section { border-top: 1px solid #a3a49b; padding-top: .7rem; }
+  .rail h2 { font-size: 1rem; margin-bottom: .45rem; }
+  .rail button, .rail select { width: 100%; }
+  .rail label { display: block; margin: .65rem 0 .25rem; font-weight: 600; }
+  .rail details { border-top: 1px solid #a3a49b; padding-top: .7rem; }
+  .rail summary { cursor: pointer; padding-block: .3rem; min-height: 48px; }
+  .rail .stack { gap: .45rem; }
+  .notes { grid-column: 3; }
+  .phone { grid-column: 2; grid-row: 1; min-width: 0; height: clamp(35rem, 79dvh, 49rem); border: 2px solid #262723; border-radius: 1.35rem; overflow: hidden; display: flex; flex-direction: column; --ink: #222321; --sheet: #fff; --muted: #53554e; --soft: #f1f1ee; --line: #73756b; background: var(--sheet); color: var(--ink); }
+  .phone[data-theme="Dark"] { --ink: #f4f3ee; --sheet: #242522; --muted: #d5d4cd; --soft: #32342f; --line: #adb0a2; color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { .phone[data-theme="System"] { --ink: #f4f3ee; --sheet: #242522; --muted: #d5d4cd; --soft: #32342f; --line: #adb0a2; color-scheme: dark; } }
+  .app-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .55rem; padding: .5rem .75rem; padding-top: max(.5rem, env(safe-area-inset-top)); border-bottom: 1px solid var(--line); }
+  .app-bar strong { font-size: .95rem; margin-inline-end: auto; }
+  .app-bar button { padding-inline: .55rem; }
+  #screen { min-height: 0; flex: 1; overflow-y: auto; padding: 1rem .95rem; scroll-padding: 1rem; overflow-wrap: anywhere; }
+  #screen h1 { font: 600 1.52rem/1.16 Georgia, serif; margin-bottom: .45rem; }
+  #screen h2 { font-size: 1.05rem; line-height: 1.3; }
+  .center { min-height: 100%; display: flex; flex-direction: column; justify-content: center; }
+  .center h1 { max-width: 18ch; }
+  .stack { display: grid; gap: .75rem; }
+  .cluster { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+  .cluster > * { max-width: 100%; }
+  .action-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+  .label { display: block; font-weight: 650; margin-bottom: .24rem; }
+  input, select { width: 100%; min-width: 0; }
+  .field { min-width: 0; }
+  .field .field-error:not(:empty) { display: block; margin-top: .24rem; font-size: .875rem; font-weight: 600; }
+  .field input[aria-invalid="true"] { border-width: 2px; }
+  .password-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem; }
+  .notice, .status { background: var(--soft); padding: .65rem .75rem; border-left: 3px solid var(--line); }
+  #form-message:empty, #library-message:empty { display: none; }
+  .notice strong, .status strong { display: block; }
+  .notice .cluster, .status .cluster { margin-top: .55rem; }
+  .progress { background: repeating-linear-gradient(90deg, var(--soft) 0 8px, var(--line) 8px 10px); height: 5px; width: min(5rem, 100%); margin-bottom: .7rem; }
+  .search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .4rem; }
+  .filters { margin: 0; min-inline-size: 0; border: 0; padding: 0; }
+  .filters legend { padding: 0; margin-bottom: .25rem; }
+  [aria-pressed="true"] { background: var(--soft); font-weight: 700; box-shadow: inset 0 -2px 0 var(--ink); }
+  .cards { display: grid; gap: .75rem; }
+  .card { min-width: 0; border: 1px solid var(--line); padding: .65rem; border-radius: .38rem; display: grid; gap: .45rem; }
+  .card .card-title { font: 600 1.13rem/1.25 Georgia, serif; display: block; padding: .35rem 0; min-height: 48px; overflow-wrap: anywhere; }
+  .image-slot { display: grid; place-items: center; min-height: 3.4rem; padding: .5rem; border: 1px dashed var(--line); text-align: center; background: var(--soft); }
+  .detail-image { min-height: 5rem; }
+  figcaption { margin-top: .4rem; }
+  .meta { font-size: .82rem; color: var(--muted); }
+  .detail-copy { line-height: 1.55; }
+  .section-rule { border-top: 1px solid var(--line); padding-top: .65rem; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .tabs button { border: 0; border-radius: 0; min-width: 0; padding-inline: .2rem; }
+  .tabs button + button { border-left: 1px solid var(--line); }
+  .tabs [aria-current="page"] { background: var(--soft); box-shadow: inset 0 3px 0 var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+  #keyboard { padding: .4rem .6rem; min-height: 100px; border-top: 1px dashed var(--line); background: var(--soft); }
+  [hidden] { display: none !important; }
+  @media (max-width: 1000px) { .board { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); } .phone { grid-column: 1; } .notes { grid-column: 2; } .review { grid-column: 2; grid-row: 1; } }
+  @media (max-width: 680px) {
+    .masthead { padding: .65rem .75rem; }
+    .masthead h1 { font-size: 1.55rem; }
+    .board { display: flex; flex-direction: column; padding: .5rem; gap: .95rem; }
+    .phone, .rail { width: 100%; }
+    .phone { order: -1; height: max(470px, calc(100dvh - 6.2rem)); border-radius: .85rem; }
+    .rail { padding: .2rem .4rem; }
+    #screen { padding: .8rem .72rem; }
+    .search { grid-template-columns: minmax(0, 1fr); }
+    .search button { justify-self: start; }
+  }
+  @media (max-width: 360px) { #screen h1 { font-size: 1.3rem; } }
+</style>
+</head>
+<body>
+  <header class="masthead">
+    <h1>Orbit Pro wireframes</h1>
+    <p class="small subtle">Academic MVP · Step 17</p>
+  </header>
+  <main class="board">
+    <aside class="rail review" aria-label="Prototype controls">
+      <section>
+        <h2>Start here</h2>
+        <p class="small">Let Launch reach Login. Fill the sample fields, sign in, then open the Curiosity story on Home.</p>
+        <button id="fill" type="button" style="margin-top:.55rem">Fill sample fields</button>
+      </section>
+      <details id="review-settings">
+        <summary><strong>Review controls</strong></summary>
+        <div class="stack">
+          <div>
+            <label for="boot-case">Launch scenario</label>
+            <select id="boot-case">
+              <option value="clean">First launch · signed out</option>
+              <option value="return">Return · check saved session</option>
+              <option value="restore-error">Return · verification times out</option>
+              <option value="invalid">Return · session rejected</option>
+              <option value="unreadable">Return · protected slot unreadable</option>
+              <option value="guard">Return · recover pending sign-out</option>
+              <option value="blocked">Configuration unavailable</option>
+            </select>
+          </div>
+          <button id="restart" type="button">Restart from Launch</button>
+          <div>
+            <label for="fault">Next simulated outcome</label>
+            <select id="fault">
+              <option value="">Normal</option>
+              <optgroup label="Account">
+                <option value="auth-invalid">Login · invalid credentials</option>
+                <option value="auth-rate">Form · rate limited</option>
+                <option value="auth-error">Form · request failed</option>
+                <option value="auth-store">Login · protected write unresolved</option>
+                <option value="logout-error">Sign out · clearance uncertain</option>
+              </optgroup>
+              <optgroup label="Discovery and source">
+                <option value="home-empty">Home · empty result</option>
+                <option value="home-error">Home · failed request</option>
+                <option value="catalogue-error">Publishers · catalogue failed</option>
+                <option value="detail-error">Details · timeout without usable data</option>
+                <option value="detail-stale">Details · timeout with same-ID data</option>
+                <option value="detail-invalid">Details · invalid article ID</option>
+                <option value="detail-missing">Details · article unavailable</option>
+                <option value="source-invalid">Details · unsafe source link</option>
+                <option value="source-error">Open source · browser failed</option>
+                <option value="page-error">Next page · request failed</option>
+              </optgroup>
+              <optgroup label="Device data">
+                <option value="library-error">Favourites · read failed</option>
+                <option value="write-error">Favourite · write uncertain</option>
+                <option value="theme-error">Theme · preference write failed</option>
+              </optgroup>
+            </select>
+          </div>
+          <label><input id="offline" type="checkbox" style="width:auto;min-height:0"> Simulate offline</label>
+          <button id="revalidate" type="button">Require session revalidation</button>
+          <label for="demo">Sample identity</label>
+          <select id="demo"><option value="sky.demo">Avery Chen</option><option value="moon.demo">Riley Shah</option></select>
+          <button id="large" type="button" aria-pressed="false">Large text · 150%</button>
+          <button id="keyboard-toggle" type="button" aria-pressed="false">Preview keyboard space</button>
+          <button id="system-back" type="button">Simulate Android Back</button>
+          <label><input id="paging" type="checkbox" style="width:auto;min-height:0"> Show optional paging and refresh</label>
+        </div>
+      </details>
+      <p class="small subtle">Use sample data only. Restart simulates an app relaunch in this page. Reload resets the prototype.</p>
+    </aside>
+    <section class="phone" id="phone" aria-label="Orbit Pro phone wireframe" data-theme="System">
+      <header class="app-bar" id="bar"></header>
+      <div id="screen" role="region" aria-labelledby="screen-title"></div>
+      <nav id="tabs" class="tabs" aria-label="Bottom tabs" hidden></nav>
+      <div id="keyboard" class="small subtle" hidden>Keyboard space preview</div>
+    </section>
+    <aside class="rail notes" aria-label="Current screen notes">
+      <section>
+        <p id="screen-id" class="mono subtle"></p>
+        <h2 id="note-title">Launch</h2>
+        <p id="note" class="small"></p>
+      </section>
+      <section>
+        <h2>Try next</h2>
+        <p class="small">Search Mars and select NASA. Open a result, save it and go Back. Open the same reference from Favourites, then restart with the saved session.</p>
+      </section>
+    </aside>
+  </main>
+  <script>
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const screen = $('screen');
+  const escapeText = value => String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+  const people = { 'sky.demo': 'Avery Chen', 'moon.demo': 'Riley Shah' };
+  const samplePass = 'Orbit sample only';
+  const articles = [
+    {
+      id: 'snapi:101', publisher: 'NASA', date: '26 September 2012',
+      title: 'How rounded pebbles helped Curiosity find an ancient stream on Mars',
+      intro: 'Small stones in Gale Crater gave the rover team a clue about how water once moved across Mars.',
+      summary: [
+        'Curiosity photographed gravel embedded in a rock outcrop. Some pebbles had rounded edges, as if they had bumped and rubbed against other stones on a journey downstream.',
+        'The gravel was too large for wind to have carried it. Together, its size and shape pointed to a flowing stream. That is the clue scientists used to reconstruct part of Mars’s ancient landscape.'
+      ],
+      description: 'A close view of a tilted rock slab with rounded pebbles embedded in it.',
+      credit: 'NASA/JPL-Caltech/MSSS',
+      source: 'https://science.nasa.gov/resource/remnants-of-ancient-streambed-on-mars-closeup/'
+    },
+    {
+      id: 'snapi:102', publisher: 'NASA', date: '25 August 2022',
+      title: 'Webb reads the atmosphere of a planet beyond our solar system',
+      intro: 'A small dip in starlight revealed carbon dioxide around a distant gas giant.',
+      summary: [
+        'When WASP-39 b passes in front of its star, some starlight filters through the planet’s atmosphere. Molecules absorb particular wavelengths, leaving patterns in the light Webb measures.',
+        'The researchers found a pattern that matched carbon dioxide. The technique helps scientists study a planet’s air even when they cannot see the planet in detail.'
+      ],
+      description: 'A graph showing a raised band where carbon dioxide absorbed infrared light.',
+      credit: 'NASA, ESA, CSA, Leah Hustak (STScI), Joseph Olmsted (STScI)',
+      source: 'https://science.nasa.gov/missions/webb/nasas-webb-detects-carbon-dioxide-in-exoplanet-atmosphere/'
+    },
+    {
+      id: 'snapi:103', publisher: 'NASA', date: '13 December 2016',
+      title: 'Layers in Gale Crater tell the story of an ancient Martian lake',
+      intro: 'River deposits and fine sediment help explain what this part of Mars looked like long before Curiosity arrived.',
+      summary: [
+        'Rivers carried sediment into Gale Crater. Coarser material settled when the flow slowed, and finer silt accumulated in standing water.',
+        'Those deposits formed layers. Curiosity can compare their sizes and positions to work out how the environment changed over time.'
+      ],
+      description: 'A pair of diagrams comparing a lake and river system with the present crater landscape.',
+      credit: 'NASA/JPL-Caltech',
+      source: 'https://science.nasa.gov/resource/now-and-long-ago-at-gale-crater-mars/'
+    }
+  ];
+  const findArticle = id => articles.find(item => item.id === id);
+  const ordering = (a, b) => b.savedAt - a.savedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const libraryByUser = { 'sky.demo': [], 'moon.demo': [] };
+  const blankHome = () => ({
+    raw: '', term: '', publisher: 'All', pending: false, status: 'loading',
+    entries: [], request: 0, catalogue: true, page: 1, pageError: false
+  });
+  const state = {
+    route: 'launch', phase: 'resolving', revision: 0,
+    user: null, credential: null, guard: false, authNotice: '',
+    tab: 'home', detail: { home: null, favourites: null }, contexts: {},
+    home: blankHome(), library: 'hydrating', change: null,
+    libraryNote: '', theme: 'System', themeNote: '', profileOrigin: 'home',
+    launchReason: '', searchTimer: 0, seen: new Set(), unavailable: new Set()
+  };
+  const privateRoutes = new Set(['home', 'favourites', 'details', 'profile', 'source']);
+  const publishers = ['All', 'NASA', 'SpaceNews'];
+  const offline = () => $('offline').checked;
+  const currentDetail = () => state.detail[state.tab];
+  const currentLibrary = () => libraryByUser[state.user] || [];
+  const isSaved = id => currentLibrary().some(entry => entry.id === id);
+  const mayOpenPrivate = () => Boolean(state.user) && !state.guard;
+  const delay = (revision, fn, ms = 320) => setTimeout(() => {
+    if (revision === state.revision) fn();
+  }, ms);
+
+  function consume(...choices) {
+    const value = $('fault').value;
+    if (!choices.includes(value)) return '';
+    $('fault').value = '';
+    return value;
+  }
+
+  function button(label, action, opts = '') {
+    return '<button type="button" data-action="' + action + '" ' + opts + '>' + label + '</button>';
+  }
+
+  function notice(title, message, action = '', busy = false) {
+    return '<div class="notice" role="' + (busy ? 'status' : 'group') + '">' +
+      (busy ? '<div class="progress" aria-hidden="true"></div>' : '') +
+      '<strong>' + title + '</strong><p>' + message + '</p>' +
+      (action ? '<div class="cluster">' + action + '</div>' : '') + '</div>';
+  }
+
+  function heading(title, caption = '') {
+    return '<div><h1 id="screen-title" tabindex="-1">' + title + '</h1>' +
+      (caption ? '<p class="subtle">' + caption + '</p>' : '') + '</div>';
+  }
+
+  function routeKey() {
+    return state.route === 'details' ? 'details-' + state.tab : state.route;
+  }
+
+  function leaveScreen(trigger) {
+    state.contexts[routeKey()] = { scroll: screen.scrollTop, focus: trigger?.id || document.activeElement?.id };
+  }
+
+  function open(route, restore = false) {
+    if (privateRoutes.has(route) && !mayOpenPrivate()) return;
+    state.route = route;
+    render(restore);
+  }
+
+  function goBack(system = false) {
+    if (system && (!$('keyboard').hidden || document.activeElement?.matches('#screen input'))) {
+      toggleKeyboard(false);
+      document.activeElement?.blur();
+      return;
+    }
+    if (state.route === 'register') {
+      state.revision++;
+      open('login', true);
+    } else if (state.route === 'source') {
+      open('details', true);
+    } else if (state.route === 'profile') {
+      open(state.profileOrigin, true);
+    } else if (state.route === 'details') {
+      state.detail[state.tab] = null;
+      open(state.tab, true);
+    } else if (state.route === 'favourites') {
+      selectTab('home');
+    } else {
+      $('note').textContent = 'Android Back at this root would leave the app.';
+    }
+  }
+
+  function selectTab(tab) {
+    if (!mayOpenPrivate() || tab === state.tab) return;
+    leaveScreen();
+    state.tab = tab;
+    open(state.detail[tab] ? 'details' : tab, true);
+  }
+
+  function closePrivate() {
+    state.revision++;
+    clearTimeout(state.searchTimer);
+    state.user = null;
+    state.detail = { home: null, favourites: null };
+    state.home = blankHome();
+    state.contexts = {};
+    state.library = 'hydrating';
+    state.change = null;
+    state.libraryNote = '';
+    state.themeNote = '';
+    state.seen.clear();
+    state.unavailable.clear();
+    state.authNotice = '';
+    state.tab = 'home';
+  }
+
+  function startLaunch(kind = $('boot-case').value) {
+    closePrivate();
+    if (kind === 'clean') {
+      state.credential = null;
+      state.guard = false;
+    }
+    if (kind === 'guard') state.guard = true;
+    if (['return', 'invalid', 'restore-error', 'unreadable'].includes(kind) && !state.credential && !state.guard) {
+      state.credential = $('demo').value;
+    }
+    state.phase = 'resolving';
+    open('launch');
+    delay(state.revision, () => resolveSession(kind));
+  }
+
+  function resolveSession(kind) {
+    if (kind === 'blocked') {
+      state.phase = 'blocked';
+    } else if (kind === 'unreadable') {
+      state.phase = 'storage-error';
+    } else if (state.guard) {
+      state.phase = 'logout-error';
+    } else if (!state.credential) {
+      open('login');
+      return;
+    } else if (offline() || kind === 'restore-error') {
+      state.phase = 'recovery';
+      state.launchReason = offline() ? 'Reconnect to verify your session.' : 'Session verification timed out.';
+    } else if (kind === 'invalid') {
+      finishLogout('Your session expired. Sign in again.');
+      return;
+    } else {
+      admit(state.credential);
+      return;
+    }
+    render();
+  }
+
+  function admit(user) {
+    closePrivate();
+    state.credential = user;
+    state.user = user;
+    state.guard = false;
+    open('home');
+    loadHome();
+    loadLibrary();
+  }
+
+  function finishLogout(message = 'Signed out on this device.') {
+    closePrivate();
+    state.credential = null;
+    state.guard = false;
+    state.authNotice = message;
+    open('login');
+  }
+
+  function signOut(switchAccount = false) {
+    closePrivate();
+    state.guard = true;
+    state.phase = 'signing-out';
+    open('launch');
+    const later = consume('logout-error');
+    delay(state.revision, () => {
+      if (later) {
+        state.phase = 'logout-error';
+        render();
+      } else {
+        finishLogout(switchAccount ? 'Sign in to continue.' : undefined);
+      }
+    });
+  }
+
+  function launchScreen() {
+    if (state.phase === 'blocked') return '<section class="center">' +
+      heading('Orbit Pro is unavailable', 'Close this screen and try again with a supported build.') + '</section>';
+    if (state.phase === 'resolving') return '<section class="center">' +
+      heading('Orbit Pro') + '<div role="status"><div class="progress" aria-hidden="true"></div>Checking your session…</div></section>';
+    if (state.phase === 'signing-out') return '<section class="center">' +
+      heading('Signing out') + '<div role="status"><div class="progress" aria-hidden="true"></div>Checking local clearance…</div></section>';
+    if (state.phase === 'logout-error') return '<section class="stack">' +
+      heading('Sign-out recovery') + notice('Couldn’t finish signing out.', 'Retry to confirm local clearance.',
+        button('Retry sign-out', 'retry-logout', 'class="primary"')) + '</section>';
+    const storage = state.phase === 'storage-error';
+    return '<section class="stack">' + heading('Session recovery') +
+      notice(storage ? 'Couldn’t read the protected session.' : 'Couldn’t verify your session.',
+        storage ? 'Retry the storage check or clear the local session to use another account.' : escapeText(state.launchReason),
+        button('Retry', 'retry-session', 'class="primary"') + button('Use another account', 'use-another')) + '</section>';
+  }
+
+  function field(id, label, type = 'text', auto = 'off', visibility = false) {
+    const input = '<input id="' + id + '" name="' + id + '" type="' + type +
+      '" autocomplete="' + auto + '" aria-describedby="' + id + '-error" required>';
+    return '<div class="field"><label class="label" for="' + id + '">' + label + '</label>' +
+      (visibility ? '<div class="password-row">' + input +
+        button('Show', 'visibility', 'data-id="' + id + '" aria-label="Show password" aria-pressed="false"') + '</div>' : input) +
+      '<span class="field-error" id="' + id + '-error"></span></div>';
+  }
+
+  function authScreen(register) {
+    return '<section class="stack">' +
+      heading(register ? 'Register' : 'Login',
+        register ? 'Try a simulated registration. Use the demo account to sign in afterward.' : 'Sign in with the academic demo account.') +
+      (!register && state.authNotice ? '<p class="notice" role="status">' + escapeText(state.authNotice) + '</p>' : '') +
+      '<form id="auth-form" class="stack" novalidate>' +
+      (register ? field('name', 'Full name') : '') +
+      field('username', 'Username') +
+      (register ? field('email', 'Email', 'email') : '') +
+      field('password', 'Password', 'password', 'off', true) +
+      (register ? field('confirm', 'Confirm password', 'password') : '') +
+      '<div id="form-message" class="notice" role="status" aria-live="polite"></div>' +
+      '<button id="submit-auth" type="submit" class="primary">' +
+      (register ? 'Submit demo registration' : 'Sign in') + '</button>' +
+      (!register ? button('Register', 'register', 'id="open-register"') : '') +
+      '</form></section>';
+  }
+
+  function fillFields() {
+    if (!['login', 'register'].includes(state.route)) return;
+    const user = $('demo').value;
+    $('username').value = state.route === 'register' ? 'new.demo' : user;
+    $('password').value = samplePass;
+    if (state.route === 'register') {
+      $('name').value = 'Maya Solis';
+      $('email').value = 'maya@example.test';
+      $('confirm').value = samplePass;
+    }
+    $('username').focus();
+  }
+
+  function submitAuth(event) {
+    event.preventDefault();
+    const form = event.target;
+    const submit = $('submit-auth');
+    if (submit.disabled) return;
+    const register = state.route === 'register';
+    const keys = register ? ['name', 'username', 'email', 'password', 'confirm'] : ['username', 'password'];
+    const values = new FormData(form);
+    const username = values.get('username').trim();
+    let first = null;
+    function issue(key, message) {
+      $(key + '-error').textContent = message;
+      $(key).setAttribute('aria-invalid', String(Boolean(message)));
+      if (message && !first) first = $(key);
+    }
+    const errors = {
+      name: values.get('name')?.trim() ? '' : 'Enter your name.',
+      username: username ? '' : 'Enter your username.',
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.get('email') || '') ? '' : 'Enter an email address.',
+      password: values.get('password') ? '' : 'Enter your password.',
+      confirm: values.get('confirm') && values.get('confirm') === values.get('password') ? '' : 'Enter the same password again.'
+    };
+    keys.forEach(key => issue(key, errors[key]));
+    const message = $('form-message');
+    if (first) {
+      message.textContent = 'Check the highlighted fields.';
+      first.focus();
+      return;
+    }
+    const correctSample = Object.hasOwn(people, username) && values.get('password') === samplePass;
+    const fault = consume('auth-invalid', 'auth-rate', 'auth-error', ...(register ? [] : ['auth-store']));
+    submit.disabled = true;
+    form.setAttribute('aria-busy', 'true');
+    message.textContent = register ? 'Submitting demo registration…' : 'Verifying your identity…';
+    const revision = state.revision;
+    const authRoute = state.route;
+    delay(revision, () => {
+      if (state.route !== authRoute) return;
+      form.removeAttribute('aria-busy');
+      submit.disabled = false;
+      if (fault === 'auth-rate') {
+        submit.disabled = true;
+        message.textContent = 'Too many attempts. Retry when the wait ends.';
+        delay(revision, () => {
+          if (state.route !== authRoute || !submit.isConnected) return;
+          submit.disabled = false;
+          message.textContent = 'You can retry now.';
+        }, 3500);
+      } else if (offline() || fault === 'auth-error') {
+        message.textContent = offline() ? 'You’re offline. Reconnect and retry.' : 'Couldn’t complete the request.';
+        message.insertAdjacentHTML('beforeend', '<div class="cluster">' + button('Retry', 'retry-form') + '</div>');
+      } else if (fault === 'auth-invalid' || !register && !correctSample) {
+        message.textContent = register ? 'Couldn’t complete the demo registration.' : 'Check your username and password.';
+      } else if (register) {
+        state.revision++;
+        state.authNotice = 'Demo registration complete. Use the demo account to sign in.';
+        open('login');
+      } else if (fault === 'auth-store') {
+        closePrivate();
+        state.guard = true;
+        state.phase = 'logout-error';
+        open('launch');
+      } else {
+        admit(username);
+      }
+    });
+  }
+
+  function imagePlaceholder(item, detail = false) {
+    if (!detail) return '<div class="image-slot small subtle" aria-hidden="true">Image placeholder</div>';
+    return '<figure><div class="image-slot detail-image" aria-hidden="true">Image placeholder</div>' +
+      '<figcaption class="small subtle"><p><b>Image description</b> · ' + item.description + '</p>' +
+      '<p>Reference image credit · ' + item.credit + '</p></figcaption></figure>';
+  }
+
+  function articleMeta(item) {
+    return '<p class="meta">' + item.publisher + ' · ' + item.date + '</p>';
+  }
+
+  function saveControl(id) {
+    const saved = isSaved(id);
+    const pending = state.change?.id === id;
+    return button(pending ? (state.change.remove ? 'Removing…' : 'Saving…') : saved ? 'Remove favourite' : 'Save favourite',
+      'save', 'data-id="' + id + '" id="save-' + id +
+      '" aria-pressed="' + saved + '"' + (state.library === 'ready' && !state.change ? '' : ' disabled') +
+      (state.library === 'ready' ? '' : ' aria-describedby="library-message"'));
+  }
+
+  function libraryMessage() {
+    let contents = '';
+    if (state.library === 'hydrating') contents = 'Loading your saved articles…';
+    else if (state.library === 'error') contents = 'Saved articles couldn’t load. ' + button('Retry library', 'retry-library');
+    if (state.libraryNote) {
+      contents = escapeText(state.libraryNote.message);
+      if (state.libraryNote.retry) contents += ' ' + button('Retry change', 'retry-save');
+    }
+    return '<div id="library-message" class="notice" role="status">' + contents + '</div>';
+  }
+
+  function articleCard(item) {
+    return '<article class="card">' + imagePlaceholder(item) + articleMeta(item) +
+      '<h2><a href="#article-' + item.id + '" class="card-title" data-action="article" data-id="' + item.id +
+      '" id="card-' + item.id + '">' + item.title + '</a></h2><p>' + item.intro + '</p>' +
+      '<div class="action-row">' + saveControl(item.id) + '</div></article>';
+  }
+
+  function homeResults() {
+    const home = state.home;
+    if (home.pending) return notice('Searching…', 'Your new search text is pending.', '', true);
+    if (home.status === 'loading') return notice(home.term ? 'Searching…' : 'Loading articles…',
+      home.term ? 'Searching for “' + escapeText(home.term) + '” · ' + home.publisher : home.publisher + ' publishers', '', true);
+    if (home.status === 'error' || home.status === 'offline') {
+      return notice(home.status === 'offline' ? 'You’re offline.' : 'Couldn’t load articles.',
+        home.status === 'offline' ? 'Reconnect, then retry this query.' : 'Retry the current keyword and publisher.',
+        button('Retry', 'retry-home', 'id="retry-home"'));
+    }
+    if (home.status === 'empty') {
+      const buttons = button('Clear all', 'clear-all') + (home.publisher === 'All' ? '' : button('Reset publisher', 'reset-publisher'));
+      return notice(home.term ? 'No matching articles' : 'No articles available',
+        home.term ? 'Try another term or clear the filters.' : 'Try a search or a different publisher.', buttons);
+    }
+    const optional = $('paging').checked;
+    const visible = optional && home.page === 1 ? home.entries.slice(0, 2) : home.entries;
+    return '<div class="stack"><div class="cluster"><h2>' + (home.term ? 'Results' : 'Discoveries') + '</h2>' +
+      (optional ? button('Refresh', 'refresh') : '') + '</div>' +
+      (home.status === 'refreshing' ? notice('Refreshing…', 'Showing the last successful results.', '', true) : '') +
+      (home.status === 'refresh-error' ? notice('Couldn’t refresh.', 'Showing the last successful results.',
+        button('Retry refresh', 'refresh')) : '') +
+      '<div class="cards">' + visible.map(articleCard).join('') + '</div>' +
+      (optional && home.entries.length > visible.length ?
+        (home.pageError ? notice('Couldn’t load the next page.', 'Your current results are still here.',
+          button('Retry next page', 'more')) : button('Load more', 'more')) : '') + '</div>';
+  }
+
+  function homeScreen() {
+    const options = state.home.catalogue ? publishers : ['All'];
+    return '<section class="stack">' + heading('Home') +
+      '<div class="search"><div><label class="label" for="query">Search articles</label>' +
+      '<input id="query" type="search" value="' + escapeText(state.home.raw) + '" placeholder="Try Mars or Webb"></div>' +
+      button('Clear text', 'clear-text', 'id="clear-text"') + '</div>' +
+      '<fieldset class="filters"><legend class="label">Publisher</legend><div class="cluster">' +
+      options.map(pub => button(pub, 'publisher', 'data-id="' + pub + '" id="publisher-' + pub +
+        '" aria-pressed="' + (state.home.publisher === pub) + '"')).join('') +
+      '</div></fieldset>' +
+      (state.home.catalogue ? '' : notice('Couldn’t load publisher options.', 'You can browse All publishers.', button('Retry publishers', 'retry-catalogue'))) +
+      libraryMessage() + '<div id="home-results">' + homeResults() + '</div></section>';
+  }
+
+  function updateHome() {
+    if (state.route === 'home') $('home-results').innerHTML = homeResults();
+  }
+
+  function loadHome(refresh = false) {
+    const home = state.home;
+    const seq = ++home.request;
+    const fault = consume('catalogue-error', 'home-error', 'home-empty');
+    if (fault === 'catalogue-error') {
+      home.catalogue = false;
+      home.publisher = 'All';
+      if (state.route === 'home') render(true);
+    }
+    const keep = refresh && home.entries.length > 0;
+    home.status = keep ? 'refreshing' : 'loading';
+    home.page = 1;
+    home.pageError = false;
+    updateHome();
+    delay(state.revision, () => {
+      if (seq !== home.request) return;
+      if (offline() || fault === 'home-error') {
+        home.status = keep ? 'refresh-error' : offline() ? 'offline' : 'error';
+      } else {
+        home.entries = fault === 'home-empty' ? [] : articles.filter(item =>
+          (home.publisher === 'All' || item.publisher === home.publisher) &&
+          (item.title + ' ' + item.intro).toLowerCase().includes(home.term.toLowerCase()));
+        home.entries.forEach(item => state.seen.add(item.id));
+        home.status = home.entries.length ? 'ready' : 'empty';
+      }
+      if (state.route === 'favourites') redraw();
+      else updateHome();
+    }, 390);
+  }
+
+  function changeQuery(raw) {
+    const home = state.home;
+    clearTimeout(state.searchTimer);
+    home.raw = raw;
+    home.pending = raw.trim() !== home.term;
+    updateHome();
+    if (!home.pending) return;
+    state.searchTimer = delay(state.revision, () => {
+      home.term = home.raw.trim();
+      home.pending = false;
+      loadHome();
+    }, 500);
+  }
+
+  function setPublisher(name) {
+    if (name === state.home.publisher) return;
+    state.home.publisher = name;
+    leaveScreen();
+    render(true);
+    loadHome();
+  }
+
+  function clearQuery(all = false) {
+    clearTimeout(state.searchTimer);
+    Object.assign(state.home, { raw: '', term: '', pending: false });
+    if (all) state.home.publisher = 'All';
+    leaveScreen();
+    render(true);
+    loadHome();
+  }
+
+  function loadDetails(id, trigger) {
+    if (!mayOpenPrivate()) return;
+    leaveScreen(trigger);
+    if (consume('detail-invalid')) id = 'invalid-reference';
+    state.detail[state.tab] = { id, status: 'loading', unsafe: false };
+    open('details');
+    requestDetails(currentDetail());
+  }
+
+  function requestDetails(detail) {
+    const item = findArticle(detail.id);
+    if (!item) {
+      detail.status = 'bad-id';
+      redraw();
+      return;
+    }
+    const fault = consume('detail-error', 'detail-stale', 'detail-missing', 'source-invalid');
+    delete detail.sourceNote;
+    detail.status = 'loading';
+    redraw();
+    delay(state.revision, () => {
+      if (fault === 'detail-missing') {
+        detail.status = 'missing';
+        if (isSaved(detail.id)) state.unavailable.add(detail.id);
+      } else if (offline() || fault === 'detail-error') {
+        detail.status = offline() ? 'offline' : 'error';
+      } else if (fault === 'detail-stale') {
+        detail.status = 'stale';
+      } else {
+        detail.status = 'ready';
+        detail.unsafe = fault === 'source-invalid';
+        state.seen.add(detail.id);
+        state.unavailable.delete(detail.id);
+      }
+      if (state.route === 'details' && currentDetail() === detail) redraw();
+    }, 390);
+  }
+
+  function detailsScreen() {
+    const detail = currentDetail();
+    const item = findArticle(detail.id);
+    const remove = isSaved(detail.id) ? '<div class="action-row">' + saveControl(detail.id) + '</div>' : '';
+    if (detail.status === 'bad-id') return '<section class="stack">' +
+      heading('Article unavailable', 'This article reference can’t be opened.') + '</section>';
+    if (detail.status === 'loading') return '<section class="stack">' + heading('Details') +
+      notice('Loading article…', 'Fetching the article by its reference.', '', true) + libraryMessage() + remove + '</section>';
+    if (detail.status === 'missing') return '<section class="stack">' +
+      heading('Article unavailable', 'The publisher no longer returns this article.') +
+      (remove ? '<p class="meta">' + item.id + '</p>' : '') + libraryMessage() +
+      '<div class="cluster">' + button('Retry', 'retry-detail') + '</div>' + remove + '</section>';
+    if (detail.status === 'error' || detail.status === 'offline') return '<section class="stack">' +
+      heading('Details') +
+      notice(detail.status === 'offline' ? 'You’re offline.' : 'Couldn’t load the article.',
+        detail.status === 'offline' ? 'Reconnect and retry this article.' : 'Try loading this article again.',
+        button('Retry', 'retry-detail', 'class="primary"')) + libraryMessage() + remove + '</section>';
+    return '<article class="stack">' +
+      articleMeta(item) + heading(item.title) + libraryMessage() +
+      '<div class="action-row">' + saveControl(item.id) + '</div>' +
+      (detail.status === 'stale' ? notice('Couldn’t refresh this article.', 'Showing the last copy from this session.',
+        button('Retry', 'retry-detail')) : '') +
+      imagePlaceholder(item, true) +
+      '<section class="detail-copy"><h2>Summary</h2>' + item.summary.map(paragraph => '<p>' + paragraph + '</p>').join('') +
+      '</section><section class="section-rule stack"><h2>Original source</h2>' +
+      (detail.unsafe ? '<p>Source link unavailable. The destination couldn’t be verified.</p>' :
+        '<p class="meta">' + item.publisher + ' · science.nasa.gov</p>' +
+        button(detail.sourceNote ? 'Retry opening source' : 'Open original source', 'open-source', 'id="original-source" class="primary"')) +
+      (detail.sourceNote ? '<p class="notice" role="status">' + detail.sourceNote + '</p>' : '') +
+      '</section></article>';
+  }
+
+  function openSource(trigger) {
+    const detail = currentDetail();
+    if (offline() || consume('source-error')) {
+      detail.sourceNote = 'Couldn’t open the source. Try again.';
+      redraw();
+      return;
+    }
+    delete detail.sourceNote;
+    leaveScreen(trigger);
+    open('source');
+  }
+
+  function sourceScreen() {
+    const item = findArticle(currentDetail().id);
+    return '<section class="stack">' + heading('Original source', 'Browser handoff preview') +
+      '<div class="card"><p class="meta">science.nasa.gov</p><h2>' + item.title + '</h2>' +
+      '<p class="small">In the app, this opens in your browser.</p>' +
+      '<a class="button" href="' + item.source + '" target="_blank" rel="noopener noreferrer">Visit NASA Science</a></div>' +
+      button('Return to Details', 'back', 'class="primary"') + '</section>';
+  }
+
+  function loadLibrary() {
+    const failure = consume('library-error');
+    state.library = 'hydrating';
+    if (['favourites', 'home', 'details'].includes(state.route)) redraw();
+    delay(state.revision, () => {
+      state.library = failure ? 'error' : 'ready';
+      if (['favourites', 'home', 'details'].includes(state.route)) redraw();
+    }, 410);
+  }
+
+  function libraryScreen() {
+    const entries = currentLibrary();
+    if (state.library === 'hydrating') return '<section class="stack">' + heading('Favourites') +
+      notice('Loading your saved articles…', '', '', true) + '</section>';
+    if (state.library === 'error') return '<section class="stack">' + heading('Favourites') +
+      notice('Couldn’t load saved articles.', 'Retry to read your library before making changes.',
+        button('Retry', 'retry-library', 'class="primary"')) + '</section>';
+    return '<section class="stack">' + heading('Favourites') + libraryMessage() +
+      (entries.length ? '<div class="cards">' + entries.map(entry => {
+        const item = findArticle(entry.id);
+        const unavailable = state.unavailable.has(entry.id);
+        const label = unavailable ? 'Article unavailable' : state.seen.has(entry.id) && item ? item.title : 'Saved article';
+        return '<article class="card"><p class="meta">' + escapeText(entry.id) + ' · Saved on this device</p>' +
+          '<h2><a href="#article-' + entry.id + '" class="card-title" data-action="article" data-id="' + entry.id +
+          '" id="card-' + entry.id + '">' + label + '</a></h2>' +
+          (unavailable ? '<p>This reference can still be removed.</p>' : '') +
+          '<div class="action-row">' + saveControl(entry.id) + '</div></article>';
+      }).join('') + '</div>' : notice('No saved articles', 'Save a discovery to find it here later.',
+        button('Go to Home', 'tab', 'data-id="home" class="primary"'))) + '</section>';
+  }
+
+  function changeSaved(id, intent, retry = false) {
+    if (!mayOpenPrivate() || state.change || state.library !== 'ready') return;
+    const user = state.user;
+    const remove = intent ?? isSaved(id);
+    const fault = consume('write-error');
+    state.change = { id, remove };
+    state.libraryNote = { message: retry ? 'Checking the previous write…' : remove ? 'Removing favourite…' : 'Saving favourite…' };
+    redraw();
+    delay(state.revision, () => {
+      state.change = null;
+      if (fault) {
+        state.libraryNote = { message: 'Couldn’t confirm the change. Your last saved state is shown.',
+          retry: { id, remove } };
+      } else {
+        const library = libraryByUser[user];
+        libraryByUser[user] = remove ? library.filter(entry => entry.id !== id) :
+          library.some(entry => entry.id === id) ? library : [...library, { id, savedAt: Date.now() }].sort(ordering);
+        state.libraryNote = { message: remove ? 'Favourite removed.' : 'Saved on this device.' };
+      }
+      if (['favourites', 'home', 'details'].includes(state.route)) redraw();
+    }, 430);
+  }
+
+  function profileScreen() {
+    return '<section class="stack">' + heading('Profile') +
+      '<div class="card"><p class="small subtle">Signed in as</p><h2>' + escapeText(people[state.user]) + '</h2></div>' +
+      '<section class="section-rule stack"><h2>Appearance</h2>' +
+      '<div class="cluster" role="group" aria-label="Theme">' +
+      ['System', 'Light', 'Dark'].map(item => button(item, 'theme', 'data-id="' + item +
+        '" id="theme-' + item + '" aria-pressed="' + (state.theme === item) + '"')).join('') + '</div>' +
+      '<p class="small subtle" role="status">' + escapeText(state.themeNote?.message || 'Current theme · ' + state.theme) + '</p>' +
+      (state.themeNote?.retry ? button('Retry theme', 'theme', 'data-id="' + state.themeNote.retry + '"') : '') +
+      '</section><section class="section-rule">' + button('Sign out', 'sign-out', 'class="primary"') + '</section></section>';
+  }
+
+  function setTheme(item) {
+    const failed = consume('theme-error');
+    if (failed) {
+      state.themeNote = { message: 'Couldn’t retain this theme. Your last confirmed choice is still active.', retry: item };
+    } else {
+      state.theme = item;
+      state.themeNote = { message: 'Appearance saved · ' + item };
+    }
+    redraw();
+  }
+
+  const notes = {
+    launch: ['SCR-01', 'Launch and recovery', 'Only a verified session admits private screens. Retry and sign-out cleanup keep this screen neutral.'],
+    login: ['SCR-02', 'Login', 'Submit empty fields to see validation. The sample identity ties the visible name to one private library.'],
+    register: ['SCR-03', 'Register', 'The simulation returns to Login with a notice. An independent sign-in is required.'],
+    home: ['SCR-04', 'Home with Smart Search', 'The field updates immediately. The effective term commits after 500 ms. Back returns to the same results, scroll and focus.'],
+    details: ['SCR-05', 'Article details', 'The summary explains the evidence in plain language. The source opens outside the app. Back restores the tab that opened this article.'],
+    favourites: ['SCR-06', 'Favourites', 'Loading, empty and unreadable storage have separate states. The empty action appears after a confirmed empty read.'],
+    profile: ['SCR-07', 'Profile', 'Sign Out closes the private screens immediately. The theme selection is the planned academic enhancement.'],
+    source: ['SCR-05', 'Browser handoff', 'Return to the same Details screen. If session validity becomes unresolved, revalidate before admitting it again.']
+  };
+  const screens = {
+    launch: launchScreen, login: () => authScreen(false), register: () => authScreen(true),
+    home: homeScreen, details: detailsScreen, favourites: libraryScreen, profile: profileScreen, source: sourceScreen
+  };
+
+  function render(restore = false, moveFocus = true) {
+    const bar = $('bar');
+    $('fill').disabled = !['login', 'register'].includes(state.route);
+    $('revalidate').disabled = !mayOpenPrivate();
+    bar.hidden = state.route === 'launch';
+    bar.innerHTML = (['register', 'details', 'profile', 'source'].includes(state.route) ?
+      button('‹ Back', 'back', 'id="screen-back" aria-label="Back"') : '') +
+      '<strong>Orbit Pro</strong>' +
+      (['home', 'favourites', 'details'].includes(state.route) ?
+        button('Profile', 'profile', 'id="profile-action"') : '');
+    $('phone').dataset.theme = state.theme;
+    $('tabs').hidden = !['home', 'favourites', 'details'].includes(state.route);
+    $('tabs').innerHTML = ['home', 'favourites'].map(tab =>
+      button(tab === 'home' ? 'Home' : 'Favourites', 'tab', 'data-id="' + tab +
+        '"' + (state.tab === tab ? ' aria-current="page"' : ''))).join('');
+    screen.innerHTML = screens[state.route]();
+    const context = restore ? state.contexts[routeKey()] : null;
+    if (context) {
+      screen.scrollTop = context.scroll;
+      const target = context.focus && $(context.focus);
+      if (target && (moveFocus || $('phone').contains(target))) target.focus({ preventScroll: true });
+      else if (moveFocus) $('screen-title').focus({ preventScroll: true });
+    } else {
+      screen.scrollTop = 0;
+      if (moveFocus) $('screen-title').focus({ preventScroll: true });
+    }
+    const [id, title, note] = notes[state.route];
+    $('screen-id').textContent = id;
+    $('note-title').textContent = title;
+    $('note').textContent = note;
+  }
+
+  function redraw() {
+    leaveScreen();
+    render(true, false);
+  }
+
+  function toggleKeyboard(on) {
+    $('keyboard').hidden = !on;
+    $('keyboard-toggle').setAttribute('aria-pressed', String(on));
+    if (on) ($('query') || $('username'))?.focus();
+  }
+
+  function advancePage() {
+    if (consume('page-error') || offline()) {
+      state.home.pageError = true;
+    } else {
+      state.home.page++;
+      state.home.pageError = false;
+    }
+    updateHome();
+  }
+
+  const actions = {
+    back: () => goBack(),
+    register: trigger => { leaveScreen(trigger); state.revision++; open('register'); },
+    profile: trigger => { leaveScreen(trigger); state.profileOrigin = state.route; open('profile'); },
+    visibility: trigger => {
+      const input = $(trigger.dataset.id);
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      trigger.textContent = show ? 'Hide' : 'Show';
+      trigger.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      trigger.setAttribute('aria-pressed', String(show));
+    },
+    'retry-form': () => $('auth-form').requestSubmit(),
+    'use-another': () => signOut(true),
+    'retry-session': () => startLaunch('return'),
+    'sign-out': () => signOut(),
+    'retry-logout': () => signOut(),
+    tab: trigger => selectTab(trigger.dataset.id),
+    article: trigger => loadDetails(trigger.dataset.id, trigger),
+    'retry-detail': () => requestDetails(currentDetail()),
+    'open-source': trigger => openSource(trigger),
+    'clear-text': () => clearQuery(),
+    'clear-all': () => clearQuery(true),
+    'reset-publisher': () => setPublisher('All'),
+    publisher: trigger => setPublisher(trigger.dataset.id),
+    'retry-home': () => loadHome(),
+    'retry-catalogue': () => { state.home.catalogue = true; redraw(); },
+    refresh: () => loadHome(true),
+    more: () => advancePage(),
+    'retry-library': () => loadLibrary(),
+    save: trigger => changeSaved(trigger.dataset.id),
+    'retry-save': () => {
+      const pending = state.libraryNote.retry;
+      changeSaved(pending.id, pending.remove, true);
+    },
+    theme: trigger => setTheme(trigger.dataset.id)
+  };
+
+  $('phone').addEventListener('click', event => {
+    const trigger = event.target.closest('[data-action]');
+    if (!trigger) return;
+    event.preventDefault();
+    actions[trigger.dataset.action](trigger);
+  });
+  screen.addEventListener('submit', submitAuth);
+  screen.addEventListener('input', event => {
+    if (event.target.id === 'query') changeQuery(event.target.value);
+  });
+
+  $('fill').addEventListener('click', fillFields);
+  $('restart').addEventListener('click', () => startLaunch());
+  $('revalidate').addEventListener('click', () => {
+    if (mayOpenPrivate()) startLaunch('return');
+  });
+  $('large').addEventListener('click', event => {
+    const active = document.documentElement.toggleAttribute('data-large');
+    event.target.setAttribute('aria-pressed', String(active));
+  });
+  $('keyboard-toggle').addEventListener('click', () => toggleKeyboard($('keyboard').hidden));
+  $('system-back').addEventListener('click', () => goBack(true));
+  $('paging').addEventListener('change', updateHome);
+  startLaunch('clean');
+  </script>
+</body>
+</html>

@@ -1,10 +1,14 @@
 import { useEffect } from 'react';
 import { ScrollView, StatusBar, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { FeatherIcon } from '../../shared/ui/FeatherIcon';
+import { spacing, typography } from '../../theme/tokens';
+import { useTheme } from '../../theme/useTheme';
 import { useAppDispatch, useAppSelector } from '../hooks';
 import { shellStarted } from './state';
 
 export function AppShell() {
+  const { colors, statusBarStyle } = useTheme();
   const dispatch = useAppDispatch();
   const phase = useAppSelector(state => state.bootstrap.phase);
 
@@ -16,10 +20,14 @@ export function AppShell() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="dark-content" />
-      <SafeAreaView style={styles.page}>
+      <StatusBar barStyle={statusBarStyle} />
+      <SafeAreaView style={[styles.page, { backgroundColor: colors.background }]}>
         <ScrollView contentContainerStyle={styles.content}>
-          <Text accessibilityRole="header" style={styles.title}>
+          <FeatherIcon name="star" size="lg" color="accent" />
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: colors.primaryText }]}
+          >
             Orbit Pro
           </Text>
         </ScrollView>
@@ -31,18 +39,16 @@ export function AppShell() {
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: '#ffffff',
   },
   content: {
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    gap: spacing.sm,
+    padding: spacing.lg,
   },
   title: {
-    color: '#172033',
-    fontSize: 32,
-    fontWeight: '600',
+    ...typography.screenTitle,
     textAlign: 'center',
   },
 });

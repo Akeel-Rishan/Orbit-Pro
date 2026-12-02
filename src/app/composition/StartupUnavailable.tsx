@@ -1,22 +1,30 @@
 import { useEffect } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StatusBar, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { ConfigFailureReason } from '../../config/publicEndpoints';
+import { spacing, typography } from '../../theme/tokens';
+import { useTheme } from '../../theme/useTheme';
 
 export function StartupUnavailable({
   reason,
 }: {
   reason: ConfigFailureReason;
 }) {
+  const { colors, statusBarStyle } = useTheme();
+
   useEffect(() => {
     console.info('Orbit Pro startup unavailable', reason);
   }, [reason]);
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.page}>
+      <StatusBar barStyle={statusBarStyle} />
+      <SafeAreaView style={[styles.page, { backgroundColor: colors.background }]}>
         <ScrollView contentContainerStyle={styles.content}>
-          <Text accessibilityRole="header" style={styles.title}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: colors.primaryText }]}
+          >
             Orbit Pro is unavailable
           </Text>
         </ScrollView>
@@ -26,12 +34,10 @@ export function StartupUnavailable({
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#ffffff' },
-  content: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  page: { flex: 1 },
+  content: { flexGrow: 1, justifyContent: 'center', padding: spacing.lg },
   title: {
-    color: '#172033',
-    fontSize: 24,
-    fontWeight: '600',
+    ...typography.heading,
     textAlign: 'center',
   },
 });
