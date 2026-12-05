@@ -1,10 +1,12 @@
 import { configureStore } from '@reduxjs/toolkit';
+import { authReducer } from '../features/auth';
 import { bootstrapReducer } from './bootstrap/state';
 
 export function makeStore() {
   return configureStore({
     reducer: {
       bootstrap: bootstrapReducer,
+      auth: authReducer,
     },
   });
 }

@@ -1,20 +1,58 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { AccessibilityInfo, ScrollView, StyleSheet, Text } from 'react-native';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ComponentRef,
+  type ReactNode,
+} from 'react';
+import {
+  AccessibilityInfo,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
+
+function AndroidKeyboardFrame({ children }: { children: ReactNode }) {
+  const frame = useRef<ComponentRef<typeof View>>(null);
+  const [top, setTop] = useState(0);
+  return (
+    <View
+      ref={frame}
+      collapsable={false}
+      style={styles.page}
+      onLayout={() => frame.current?.measureInWindow((_x, y) => setTop(y))}
+    >
+      <KeyboardAvoidingView
+        style={styles.page}
+        behavior="padding"
+        keyboardVerticalOffset={top}
+      >
+        {children}
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
 
 export function RouteFrame({
   children,
   fullScreen = false,
   insideTabs = false,
+  formScrollRef,
 }: {
   children: ReactNode;
   fullScreen?: boolean;
   insideTabs?: boolean;
+  formScrollRef?: ComponentProps<typeof ScrollView>['ref'];
 }) {
   const { colors } = useTheme();
-  return (
+  const frame = (
     <SafeAreaView
       edges={
         fullScreen
@@ -26,12 +64,24 @@ export function RouteFrame({
       style={[styles.page, { backgroundColor: colors.background }]}
     >
       <ScrollView
-        contentContainerStyle={[styles.body, fullScreen && styles.centered]}
+        ref={formScrollRef}
+        automaticallyAdjustKeyboardInsets={
+          Platform.OS === 'ios' && Boolean(formScrollRef)
+        }
+        contentContainerStyle={[
+          styles.body,
+          fullScreen && !formScrollRef && styles.centered,
+        ]}
         keyboardShouldPersistTaps="handled"
       >
         {children}
       </ScrollView>
     </SafeAreaView>
+  );
+  return formScrollRef && Platform.OS === 'android' ? (
+    <AndroidKeyboardFrame>{frame}</AndroidKeyboardFrame>
+  ) : (
+    frame
   );
 }
 

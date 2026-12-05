@@ -1,29 +1,31 @@
 import { useEffect } from 'react';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import {
-  RootNavigator,
-  type NavigationDependencies,
-} from '../../navigation/RootNavigator';
+import type { AuthController } from '../../features/auth';
+import { RootNavigator } from '../../navigation/RootNavigator';
 import { useTheme } from '../../theme/useTheme';
-import { useAppDispatch, useAppSelector } from '../hooks';
+import { useAppDispatch } from '../hooks';
 import { shellStarted } from './state';
+import type { AcademicNavigationFixtures } from './authConfiguration';
 
-export function AppShell(dependencies: NavigationDependencies) {
+export function AppShell({
+  auth,
+  fixtures,
+}: {
+  auth: AuthController;
+  fixtures?: AcademicNavigationFixtures;
+}) {
   const { statusBarStyle } = useTheme();
   const dispatch = useAppDispatch();
-  const phase = useAppSelector(state => state.bootstrap.phase);
-
   useEffect(() => {
-    if (phase === 'initial') {
-      dispatch(shellStarted());
-    }
-  }, [dispatch, phase]);
+    dispatch(shellStarted());
+    auth.bootstrap();
+  }, [auth, dispatch]);
 
   return (
     <SafeAreaProvider>
       <StatusBar barStyle={statusBarStyle} />
-      <RootNavigator {...dependencies} />
+      <RootNavigator auth={auth} fixtures={fixtures} />
     </SafeAreaProvider>
   );
 }

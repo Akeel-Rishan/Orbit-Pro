@@ -6,7 +6,6 @@ import {
   View,
   type Pressable,
 } from 'react-native';
-import type { NavigationContent } from '../app/bootstrap/useSessionGate';
 import type { ContentId } from '../shared/contracts/contentId';
 import { spacing } from '../theme/tokens';
 import { AppButton, FilterChip } from '../theme/ui/Actions';
@@ -14,6 +13,7 @@ import { AppInput } from '../theme/ui/AppInput';
 import { EmptyState, ErrorState } from '../theme/ui/StatusViews';
 import { RouteFrame, RouteText, RouteTitle } from './RouteFrame';
 import { parseDetailsParams } from './routes';
+import type { NavigationContent } from './content';
 
 type ArticleLinksProps = {
   items: NavigationContent['saved'];

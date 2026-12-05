@@ -9,11 +9,11 @@ import {
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import { createContext, useContext } from 'react';
-import type { NavigationContent } from '../app/bootstrap/useSessionGate';
 import { FeatherIcon } from '../theme/FeatherIcon';
 import { AppButton, IconButton } from '../theme/ui/Actions';
 import { DetailsRoute, FavouritesRoute, HomeRoute } from './ArticleRoutes';
 import { RouteFrame, RouteTitle } from './RouteFrame';
+import type { NavigationContent } from './content';
 import type {
   FavouritesParams,
   HomeParams,
@@ -159,7 +159,7 @@ export function PrivateNavigator({
 }: {
   content: NavigationContent;
   name: string;
-  signOut: () => void;
+  signOut: () => Promise<void>;
 }) {
   return (
     <Private.Navigator screenOptions={{ headerShown: false }}>

@@ -7,10 +7,21 @@ import {
 } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
 import { createAcademicRoot } from '../src/app/composition/academic';
-import type { SessionDriver } from '../src/app/bootstrap/useSessionGate';
 import { academicDevelopment } from '../src/config/academic';
+import type {
+  AuthAdapters,
+  ProtectedSessionRead,
+} from '../src/features/auth/contracts';
 import { parseDetailsParams } from '../src/navigation/routes';
 import { isAcademicContentId } from '../src/shared/contracts/contentId';
+import {
+  fixtureIdentity,
+  fixtureLogin,
+  fixtureRecord,
+  fixtureRegistration,
+  testProvider,
+  testStorage,
+} from '../tests/fixtures/auth-session';
 
 jest.mock(
   'react-native-safe-area-context',
@@ -40,12 +51,9 @@ const unrelated = {
   title: 'Webb studies an exoplanet',
   publisher: 'SpaceNews',
 };
-const verified = {
-  kind: 'verified',
-  name: 'Verified test user',
-  preview: { articles: [article, unrelated], saved: [article] },
-} as const;
-const signedOut = { kind: 'signedOut' } as const;
+const preview = { articles: [article, unrelated], saved: [article] };
+const signedOut = { status: 'absent' } as const;
+const saved = { status: 'present', record: fixtureRecord } as const;
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -55,11 +63,35 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-async function renderRoot(session: SessionDriver) {
+async function renderRoot(auth: AuthAdapters) {
   const Root = createAcademicRoot(academicDevelopment, {
-    session,
+    auth,
+    fixtures: {
+      contentFor: subject =>
+        subject === fixtureIdentity.subject ? preview : undefined,
+    },
   });
   return render(<Root orbitBuild={academicDevelopment} />);
+}
+
+async function fillLogin() {
+  await fireEvent.changeText(
+    await screen.findByLabelText('Username'),
+    fixtureLogin.username,
+  );
+  await fireEvent.changeText(
+    screen.getByLabelText('Password'),
+    fixtureLogin.password,
+  );
+}
+
+async function startPendingAction(name: string) {
+  const button = screen.getByRole('button', { name });
+  // RNTL awaits the handler's promise. Keep the deferred operation pending
+  // until the test has inspected the gated route.
+  await act(() => {
+    button.props.onClick({ stopPropagation: jest.fn() });
+  });
 }
 
 function observeAndroidBack() {
@@ -94,9 +126,8 @@ test('Launch gates a cold signed-out session and registration returns to a fresh
   const cold = deferred<typeof signedOut>();
   const back = observeAndroidBack();
   await renderRoot({
-    restore: () => cold.promise,
-    clearLocalSession: async () => 'cleared',
-    simulateRegistration: async () => 'simulated',
+    provider: testProvider(),
+    storage: testStorage({ read: () => cold.promise }),
   });
   expect(screen.getByText('Checking your session…')).toBeVisible();
   expect(screen.queryByLabelText('Favourites')).toBeNull();
@@ -104,8 +135,28 @@ test('Launch gates a cold signed-out session and registration returns to a fresh
   await act(() => cold.resolve(signedOut));
   expect(await screen.findByRole('header', { name: 'Login' })).toBeVisible();
   await fireEvent.press(screen.getByRole('button', { name: 'Register' }));
+  await fireEvent.changeText(
+    await screen.findByLabelText('Full name'),
+    fixtureRegistration.name,
+  );
+  await fireEvent.changeText(
+    screen.getByLabelText('Username'),
+    fixtureRegistration.username,
+  );
+  await fireEvent.changeText(
+    screen.getByLabelText('Email'),
+    fixtureRegistration.email,
+  );
+  await fireEvent.changeText(
+    screen.getByLabelText('Password'),
+    fixtureLogin.password,
+  );
+  await fireEvent.changeText(
+    screen.getByLabelText('Confirm password'),
+    fixtureLogin.password,
+  );
   await fireEvent.press(
-    await screen.findByRole('button', { name: 'Complete demo registration' }),
+    await screen.findByRole('button', { name: 'Submit demo registration' }),
   );
   expect(
     await screen.findByText(
@@ -113,38 +164,41 @@ test('Launch gates a cold signed-out session and registration returns to a fresh
     ),
   ).toBeVisible();
   expect(await back()).toBe(false);
-  expect(screen.queryByText('Demo registration')).toBeNull();
+  expect(screen.queryByLabelText('Full name')).toBeNull();
   expect(screen.queryByLabelText('Favourites')).toBeNull();
 });
 
 test('failed hydration stays neutral until a successful Retry opens the restored session', async () => {
-  const retry = deferred<typeof verified>();
+  const retry = deferred<ProtectedSessionRead>();
   const restore = jest
     .fn()
     .mockRejectedValueOnce(new Error('Fixture failure'))
     .mockReturnValueOnce(retry.promise);
-  await renderRoot({ restore, clearLocalSession: async () => 'cleared' });
+  await renderRoot({
+    provider: testProvider(),
+    storage: testStorage({ read: restore }),
+  });
   expect(
     await screen.findByRole('header', { name: 'Couldn’t verify your session' }),
   ).toBeVisible();
   expect(screen.queryByLabelText('Home')).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  await startPendingAction('Retry');
   expect(screen.getByText('Checking your session…')).toBeVisible();
   expect(screen.queryByLabelText('Home')).toBeNull();
-  await act(() => retry.resolve(verified));
+  await act(() => retry.resolve(saved));
   expect(await screen.findByLabelText('Search articles')).toBeVisible();
   expect(restore).toHaveBeenCalledTimes(2);
 });
 
 test('restored user returns from Home and Favourites Details to the originating context', async () => {
-  const cold = deferred<typeof verified>();
+  const cold = deferred<ProtectedSessionRead>();
   const back = observeAndroidBack();
   await renderRoot({
-    restore: () => cold.promise,
-    clearLocalSession: async () => 'cleared',
+    provider: testProvider(),
+    storage: testStorage({ read: () => cold.promise }),
   });
   expect(screen.getByText('Checking your session…')).toBeVisible();
-  await act(() => cold.resolve(verified));
+  await act(() => cold.resolve(saved));
   await fireEvent.changeText(
     await screen.findByLabelText('Search articles'),
     'Mars ',
@@ -186,35 +240,61 @@ test('restored user returns from Home and Favourites Details to the originating 
   expect(await screen.findByDisplayValue('Mars ')).toBeVisible();
 });
 
-test('login retires Auth, and logout from Details closes private Back history before clearance', async () => {
-  const cleanup = deferred<'recovery'>();
+test('rejected login stays on Login, and logout from Details closes private Back history before clearance', async () => {
+  const cleanup = deferred<'unconfirmed'>();
   const clearLocalSession = jest
     .fn()
     .mockReturnValueOnce(cleanup.promise)
-    .mockResolvedValueOnce('cleared');
+    .mockResolvedValueOnce('confirmedAbsent');
   const back = observeAndroidBack();
   const signIn = jest
     .fn()
-    .mockResolvedValueOnce(verified)
-    .mockResolvedValueOnce({ kind: 'verified', name: 'Second verified user' });
+    .mockResolvedValueOnce({
+      ok: false,
+      failure: { code: 'invalidCredentials' },
+    })
+    .mockResolvedValueOnce({ ok: true, value: fixtureRecord })
+    .mockResolvedValueOnce({
+      ok: true,
+      value: { ...fixtureRecord, expectedSubject: '73' },
+    });
   await renderRoot({
-    restore: async () => signedOut,
-    signIn,
-    clearLocalSession,
+    provider: testProvider({
+      login: signIn,
+      verifyIdentity: async record => ({
+        ok: true,
+        value: {
+          identity: {
+            subject: record.expectedSubject,
+            name: fixtureIdentity.name,
+          },
+        },
+      }),
+    }),
+    storage: testStorage({ clear: clearLocalSession }),
   });
+  await fillLogin();
   await fireEvent.press(await screen.findByRole('button', { name: 'Sign in' }));
+  expect(
+    await screen.findByText(
+      'Check your username and password, then try again.',
+    ),
+  ).toBeVisible();
+  expect(screen.getByRole('header', { name: 'Login' })).toBeVisible();
+  expect(screen.queryByLabelText('Home')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
   expect(await screen.findByLabelText('Search articles')).toBeVisible();
   expect(await back()).toBe(false);
   await fireEvent.press(screen.getByRole('button', { name: article.title }));
   await fireEvent.press(screen.getByRole('button', { name: 'Profile' }));
   expect(
-    await screen.findByRole('header', { name: verified.name }),
+    await screen.findByRole('header', { name: fixtureIdentity.name }),
   ).toBeVisible();
-  await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
+  await startPendingAction('Sign out');
   expect(await screen.findByText('Checking local clearance…')).toBeVisible();
   expect(await back()).toBe(false);
   expect(screen.queryByLabelText('Home')).toBeNull();
-  await act(() => cleanup.resolve('recovery'));
+  await act(() => cleanup.resolve('unconfirmed'));
   expect(
     await screen.findByRole('button', { name: 'Retry sign-out' }),
   ).toBeVisible();
@@ -224,6 +304,7 @@ test('login retires Auth, and logout from Details closes private Back history be
   expect(await screen.findByText('Signed out on this device')).toBeVisible();
   expect(await back()).toBe(false);
   expect(screen.queryByRole('header', { name: article.title })).toBeNull();
+  await fillLogin();
   await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
   expect(await screen.findByText('No articles available')).toBeVisible();
   await fireEvent.press(screen.getByLabelText('Favourites'));

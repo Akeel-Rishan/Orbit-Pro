@@ -1,21 +1,25 @@
 import { useState } from 'react';
 import { Provider } from 'react-redux';
 import { AppShell } from './src/app/bootstrap/AppShell';
+import type { AcademicDependencies } from './src/app/bootstrap/authConfiguration';
 import { makeStore, type AppStore } from './src/app/store';
-import type { NavigationDependencies } from './src/navigation/RootNavigator';
+import { createAuthController } from './src/features/auth';
 
 type AppProps = {
   initialStore?: AppStore;
-  navigation?: NavigationDependencies;
+  dependencies?: AcademicDependencies;
 };
 
-export default function App({ initialStore, navigation }: AppProps) {
+export default function App({ initialStore, dependencies }: AppProps) {
   const [store] = useState(() => initialStore ?? makeStore());
-  const [dependencies] = useState(() => navigation);
+  const [auth] = useState(() =>
+    createAuthController(store, dependencies?.auth),
+  );
+  const [fixtures] = useState(() => dependencies?.fixtures);
 
   return (
     <Provider store={store}>
-      <AppShell {...dependencies} />
+      <AppShell auth={auth} fixtures={fixtures} />
     </Provider>
   );
 }
