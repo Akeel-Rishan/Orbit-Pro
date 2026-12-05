@@ -14,7 +14,7 @@ jest.mock('@react-native-vector-icons/feather/static', () => ({
 }));
 
 // The first native-preset render loads and transforms React Native modules.
-jest.setTimeout(15_000);
+jest.setTimeout(30_000);
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -40,7 +40,7 @@ test('starts and retains the store from the academic development entry', async (
   const store = makeStore.mock.results[0].value;
   const startedState = store.getState();
 
-  expect(screen.getByRole('header', { name: 'Orbit Pro' })).toBeVisible();
+  expect(await screen.findByRole('header', { name: 'Login' })).toBeVisible();
   expect(startedState.bootstrap.phase).toBe('started');
 
   await app.rerender(<RegisteredApp orbitBuild={academicDevelopment} />);
@@ -71,7 +71,7 @@ test('academic release blocks mismatched metadata and starts with its own row', 
 
   await app.rerender(<RegisteredApp orbitBuild={academicRelease} />);
 
-  expect(screen.getByRole('header', { name: 'Orbit Pro' })).toBeVisible();
+  expect(await screen.findByRole('header', { name: 'Login' })).toBeVisible();
   expect(makeStore.mock.results[0].value.getState().bootstrap.phase).toBe(
     'started',
   );
@@ -116,7 +116,7 @@ test('starts the injected store and keeps it across a re-render', async () => {
   const app = await render(<App initialStore={store} />);
   const startedState = store.getState();
 
-  expect(screen.getByRole('header', { name: 'Orbit Pro' })).toBeVisible();
+  expect(await screen.findByRole('header', { name: 'Login' })).toBeVisible();
   expect(startedState.bootstrap.phase).toBe('started');
 
   await app.rerender(<App initialStore={replacement} />);

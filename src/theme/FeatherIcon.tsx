@@ -1,7 +1,8 @@
 import { Feather } from '@react-native-vector-icons/feather/static';
 import type { ComponentProps } from 'react';
-import { iconSize, type ColorRole } from '../../theme/tokens';
-import { useTheme } from '../../theme/useTheme';
+import { View } from 'react-native';
+import { iconSize, type ColorRole } from './tokens';
+import { useTheme } from './useTheme';
 
 type FeatherIconProps = {
   name: ComponentProps<typeof Feather>['name'];
@@ -18,14 +19,19 @@ export function FeatherIcon({
   const { colors } = useTheme();
 
   return (
-    <Feather
-      name={name}
-      color={colors[color]}
-      size={iconSize[size]}
-      allowFontScaling={false}
+    <View
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-    />
+      collapsable={false}
+    >
+      <Feather
+        name={name}
+        color={colors[color]}
+        size={iconSize[size]}
+        allowFontScaling={false}
+        accessible={false}
+      />
+    </View>
   );
 }

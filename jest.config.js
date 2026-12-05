@@ -7,7 +7,7 @@ module.exports = {
     '<rootDir>/(?:.*/)?(build|coverage|dist)/',
   ],
   transformIgnorePatterns: [
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|react-native-safe-area-context|react-redux|@reduxjs/toolkit|immer)/)',
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-navigation|react-native-safe-area-context|react-native-screens|react-is|sf-symbols-typescript|standard-navigation|react-redux|@reduxjs/toolkit|immer)/)',
   ],
   collectCoverageFrom: [
     'index.js',

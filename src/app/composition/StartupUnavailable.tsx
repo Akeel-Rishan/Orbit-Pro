@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { ScrollView, StatusBar, StyleSheet, Text } from 'react-native';
+import { ScrollView, StatusBar, StyleSheet } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { ConfigFailureReason } from '../../config/publicEndpoints';
-import { spacing, typography } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
+import { ErrorState } from '../../theme/ui/StatusViews';
 import { useTheme } from '../../theme/useTheme';
 
 export function StartupUnavailable({
@@ -19,14 +20,15 @@ export function StartupUnavailable({
   return (
     <SafeAreaProvider>
       <StatusBar barStyle={statusBarStyle} />
-      <SafeAreaView style={[styles.page, { backgroundColor: colors.background }]}>
+      <SafeAreaView
+        style={[styles.page, { backgroundColor: colors.background }]}
+      >
         <ScrollView contentContainerStyle={styles.content}>
-          <Text
-            accessibilityRole="header"
-            style={[styles.title, { color: colors.primaryText }]}
-          >
-            Orbit Pro is unavailable
-          </Text>
+          <ErrorState
+            title="Orbit Pro is unavailable"
+            centered
+            announce={false}
+          />
         </ScrollView>
       </SafeAreaView>
     </SafeAreaProvider>
@@ -36,8 +38,4 @@ export function StartupUnavailable({
 const styles = StyleSheet.create({
   page: { flex: 1 },
   content: { flexGrow: 1, justifyContent: 'center', padding: spacing.lg },
-  title: {
-    ...typography.heading,
-    textAlign: 'center',
-  },
 });
