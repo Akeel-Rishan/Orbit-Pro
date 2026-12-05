@@ -172,7 +172,7 @@ test('Register validates all fields, retries, and submits only the approved norm
   );
   expect(
     await screen.findByText(
-      'Demo registration complete. Use the demo account to sign in.',
+      'Demo registration complete. These credentials can’t be used to sign in to DummyJSON. Use an existing demo account.',
     ),
   ).toBeVisible();
   expect(field('Password').props.value).toBe('');

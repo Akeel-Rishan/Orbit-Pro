@@ -10,10 +10,12 @@ export function safeAuthFailure(failure: AuthFailure): AuthFailure {
     case 'invalidSession':
     case 'validation':
     case 'offline':
+    case 'network':
     case 'timeout':
     case 'serviceUnavailable':
     case 'invalidResponse':
     case 'storage':
+    case 'persistenceUnavailable':
       return { code: failure.code };
     default:
       return { code: 'unknown' };
@@ -35,6 +37,12 @@ export function authFailureMessage(
       return 'Check the information you entered, then try again.';
     case 'offline':
       return 'You’re offline. Reconnect and try again.';
+    case 'network':
+      return 'Couldn’t reach the account service. Check your connection and try again.';
+    case 'persistenceUnavailable':
+      return 'Secure session storage is unavailable in this build. Demo registration is still available.';
+    case 'invalidResponse':
+      return 'The account service returned an unexpected response. Try again.';
     case 'timeout':
       return 'The request took too long. Try again.';
     case 'rateLimited':

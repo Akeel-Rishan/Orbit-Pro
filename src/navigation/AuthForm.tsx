@@ -180,7 +180,7 @@ export function AuthForm(props: AuthFormProps) {
       <RouteText>
         {registering
           ? 'Try a simulated registration. Use the demo account to sign in afterward.'
-          : 'Sign in with the academic demo account.'}
+          : 'Sign in with an existing DummyJSON demo account.'}
       </RouteText>
       {props.mode === 'login' && props.notice && (
         <RouteNotice message={props.notice} />

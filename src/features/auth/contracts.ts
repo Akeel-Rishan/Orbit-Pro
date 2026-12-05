@@ -23,10 +23,12 @@ export type AuthFailure =
         | 'invalidSession'
         | 'validation'
         | 'offline'
+        | 'network'
         | 'timeout'
         | 'serviceUnavailable'
         | 'invalidResponse'
         | 'storage'
+        | 'persistenceUnavailable'
         | 'unknown';
     }
   | { code: 'rateLimited'; retryAt?: number };
@@ -59,7 +61,10 @@ export type ProtectedSessionStore = {
   // 'guarded' takes precedence over reading or using the stored credential.
   read(): Promise<ProtectedSessionRead>;
   // Confirmation includes guard establishment, credential readback, and guard-clear readback.
-  commit(record: ProtectedSession): Promise<'confirmed' | 'unconfirmed'>;
+  // 'unavailable' means the adapter could not start IO and staged nothing.
+  commit(
+    record: ProtectedSession,
+  ): Promise<'confirmed' | 'unconfirmed' | 'unavailable'>;
   // Confirmation requires authoritative credential absence after guard-first cleanup.
   clear(): Promise<'confirmedAbsent' | 'unconfirmed'>;
 };

@@ -34,6 +34,7 @@ class MainActivity : ReactActivity() {
             putString("environment", BuildConfig.ORBIT_ENVIRONMENT)
             putString("buildType", BuildConfig.BUILD_TYPE)
             putString("applicationId", packageName)
+            putBoolean("authRedirectGuard", BuildConfig.FLAVOR == "academic")
           })
         }
       }

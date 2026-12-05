@@ -10,7 +10,7 @@ import {
   type ConfigFailure,
 } from './publicEndpoints';
 
-const academicAuthOrigin = 'https://dummyjson.com';
+export const academicAuthOrigin = 'https://dummyjson.com';
 
 export const academicDevelopment = {
   variant: 'academic',

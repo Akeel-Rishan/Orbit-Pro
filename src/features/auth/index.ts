@@ -1,4 +1,8 @@
-export { createAuthController, type AuthController } from './controller';
+export {
+  createAuthController,
+  unprovisionedSessionStore,
+  type AuthController,
+} from './controller';
 export { authFailureMessage, retryAt } from './failures';
 export { authReducer, type Submission } from './state';
 export {

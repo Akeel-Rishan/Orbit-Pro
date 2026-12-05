@@ -1,6 +1,9 @@
+import { Platform } from 'react-native';
 import App from '../../../App';
 import { validateAcademicConfig } from '../../config/academic';
 import type { AcademicBuild } from '../../config/build';
+import { unprovisionedSessionStore } from '../../features/auth';
+import { createDummyJsonAuth } from '../../infrastructure/auth/dummyJson';
 import type { AcademicDependencies } from '../bootstrap/authConfiguration';
 import type { AppStore } from '../store';
 import { StartupUnavailable } from './StartupUnavailable';
@@ -20,6 +23,25 @@ export function createAcademicRoot(
     if (!config.ok) {
       return <StartupUnavailable reason={config.reason} />;
     }
-    return <App initialStore={initialStore} dependencies={dependencies} />;
+    const hasNativeRedirectGuard =
+      Platform.OS === 'android' &&
+      typeof orbitBuild === 'object' &&
+      orbitBuild !== null &&
+      'authRedirectGuard' in orbitBuild &&
+      orbitBuild.authRedirectGuard === true;
+    const auth = dependencies?.auth ?? {
+      // The Android client blocks auth redirects before a credential-bearing
+      // request can be replayed. Native iOS fetch has no equivalent guard yet.
+      provider: hasNativeRedirectGuard
+        ? createDummyJsonAuth(config.auth.baseUrl)
+        : undefined,
+      storage: unprovisionedSessionStore,
+    };
+    return (
+      <App
+        initialStore={initialStore}
+        dependencies={{ ...dependencies, auth }}
+      />
+    );
   };
 }

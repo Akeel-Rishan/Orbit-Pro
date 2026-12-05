@@ -9,7 +9,7 @@ import type { AuthParams } from './routes';
 
 const Auth = createNativeStackNavigator<AuthParams>();
 const registrationNotice =
-  'Demo registration complete. Use the demo account to sign in.';
+  'Demo registration complete. These credentials can’t be used to sign in to DummyJSON. Use an existing demo account.';
 
 export function AuthNavigator({
   auth,

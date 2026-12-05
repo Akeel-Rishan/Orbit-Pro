@@ -160,7 +160,7 @@ test('Launch gates a cold signed-out session and registration returns to a fresh
   );
   expect(
     await screen.findByText(
-      'Demo registration complete. Use the demo account to sign in.',
+      'Demo registration complete. These credentials can’t be used to sign in to DummyJSON. Use an existing demo account.',
     ),
   ).toBeVisible();
   expect(await back()).toBe(false);

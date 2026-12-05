@@ -22,13 +22,11 @@ type AuthStore = {
   ): unknown;
 };
 
-// No product provider or protected slot is provisioned through Step 21.
-const unprovisioned: AuthAdapters = {
-  storage: {
-    read: async () => ({ status: 'absent' }),
-    commit: async () => 'unconfirmed',
-    clear: async () => 'unconfirmed',
-  },
+// Step 24 supplies a real protected slot. The unprovisioned adapter stages nothing.
+export const unprovisionedSessionStore: AuthAdapters['storage'] = {
+  read: async () => ({ status: 'absent' }),
+  commit: async () => 'unavailable',
+  clear: async () => 'unconfirmed',
 };
 
 function validSubject(subject: string) {
@@ -81,7 +79,7 @@ function canSubmit(submission: Submission) {
 
 export function createAuthController(
   store: AuthStore,
-  { provider, storage }: AuthAdapters = unprovisioned,
+  { provider, storage }: AuthAdapters = { storage: unprovisionedSessionStore },
 ) {
   const get = () => store.getState().auth;
   const current = (generation: number) => get().generation === generation;
@@ -273,12 +271,15 @@ export function createAuthController(
       fail({ code: 'invalidResponse' });
       return;
     }
-    if (
-      (await secure(generation, () => {
-        loginCommitGeneration = generation;
-        return storage.commit(grant.value);
-      })) !== 'confirmed'
-    ) {
+    const persisted = await secure(generation, () => {
+      loginCommitGeneration = generation;
+      return storage.commit(grant.value);
+    });
+    if (persisted === 'unavailable') {
+      fail({ code: 'persistenceUnavailable' });
+      return;
+    }
+    if (persisted !== 'confirmed') {
       recoverClear(generation, false);
       return;
     }
