@@ -1,4 +1,17 @@
-import type { AuthFailure } from './contracts';
+import type { AuthFailure, AuthResult } from './contracts';
+
+export async function authRequest<T>(
+  run: () => Promise<AuthResult<T>>,
+): Promise<AuthResult<T>> {
+  try {
+    const result = await run();
+    return result.ok
+      ? result
+      : { ok: false, failure: safeAuthFailure(result.failure) };
+  } catch {
+    return { ok: false, failure: { code: 'unknown' } };
+  }
+}
 
 export function safeAuthFailure(failure: AuthFailure): AuthFailure {
   switch (failure.code) {
@@ -8,6 +21,7 @@ export function safeAuthFailure(failure: AuthFailure): AuthFailure {
         : { code: 'rateLimited' };
     case 'invalidCredentials':
     case 'invalidSession':
+    case 'accessRejected':
     case 'validation':
     case 'offline':
     case 'network':
@@ -15,6 +29,7 @@ export function safeAuthFailure(failure: AuthFailure): AuthFailure {
     case 'serviceUnavailable':
     case 'invalidResponse':
     case 'storage':
+    case 'invalidStoredSession':
     case 'persistenceUnavailable':
       return { code: failure.code };
     default:
@@ -43,6 +58,10 @@ export function authFailureMessage(
       return 'Secure session storage is unavailable in this build. Demo registration is still available.';
     case 'invalidResponse':
       return 'The account service returned an unexpected response. Try again.';
+    case 'accessRejected':
+      return 'The account service couldn’t verify this sign-in. Try again.';
+    case 'invalidStoredSession':
+      return 'The saved session is damaged or from an unsupported version. Retry or use another account.';
     case 'timeout':
       return 'The request took too long. Try again.';
     case 'rateLimited':

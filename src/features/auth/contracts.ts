@@ -16,11 +16,37 @@ export type ProtectedSession = {
   refreshToken: string;
 };
 
+export function validSubject(subject: unknown): subject is string {
+  if (typeof subject !== 'string') return false;
+  const id = Number(subject);
+  return Number.isSafeInteger(id) && id > 0 && String(id) === subject;
+}
+
+export function validToken(value: unknown): value is string {
+  return (
+    typeof value === 'string' && value.length > 0 && !/[^\x21-\x7e]/.test(value)
+  );
+}
+
+export function validRecord(value: unknown): value is ProtectedSession {
+  return Boolean(
+    value &&
+      typeof value === 'object' &&
+      'expectedSubject' in value &&
+      validSubject(value.expectedSubject) &&
+      'accessToken' in value &&
+      validToken(value.accessToken) &&
+      'refreshToken' in value &&
+      validToken(value.refreshToken),
+  );
+}
+
 export type AuthFailure =
   | {
       code:
         | 'invalidCredentials'
         | 'invalidSession'
+        | 'accessRejected'
         | 'validation'
         | 'offline'
         | 'network'
@@ -28,6 +54,7 @@ export type AuthFailure =
         | 'serviceUnavailable'
         | 'invalidResponse'
         | 'storage'
+        | 'invalidStoredSession'
         | 'persistenceUnavailable'
         | 'unknown';
     }
@@ -39,21 +66,22 @@ export type AuthResult<T> =
 
 export type AuthProvider = {
   login(input: LoginInput): Promise<AuthResult<ProtectedSession>>;
-  // 'invalidSession' is terminal: the restore adapter must exhaust any eligible
-  // refresh path before reporting it. A transient failure preserves the slot.
+  // A 401 from the bearer lookup is 'accessRejected'. The coordinator may
+  // refresh once for a verified slot. Login has no automatic replay.
   verifyIdentity(
     record: ProtectedSession,
     purpose: 'login' | 'restore',
   ): Promise<
     AuthResult<{ identity: VerifiedIdentity; replacement?: ProtectedSession }>
   >;
+  refresh?(record: ProtectedSession): Promise<AuthResult<ProtectedSession>>;
   simulateRegistration(
     input: RegistrationInput,
   ): Promise<AuthResult<'simulated'>>;
 };
 
 export type ProtectedSessionRead =
-  | { status: 'absent' | 'guarded' | 'unreadable' }
+  | { status: 'absent' | 'guarded' | 'unreadable' | 'malformed' }
   | { status: 'present'; record: ProtectedSession };
 
 export type ProtectedSessionStore = {
@@ -64,6 +92,7 @@ export type ProtectedSessionStore = {
   // 'unavailable' means the adapter could not start IO and staged nothing.
   commit(
     record: ProtectedSession,
+    isCurrent?: () => boolean,
   ): Promise<'confirmed' | 'unconfirmed' | 'unavailable'>;
   // Confirmation requires authoritative credential absence after guard-first cleanup.
   clear(): Promise<'confirmedAbsent' | 'unconfirmed'>;

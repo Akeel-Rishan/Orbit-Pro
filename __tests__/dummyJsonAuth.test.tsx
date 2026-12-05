@@ -90,11 +90,14 @@ test('login sends only username and password, then verifies the bearer identity 
     }),
   );
   expect(commit).toHaveBeenCalledTimes(1);
-  expect(commit).toHaveBeenCalledWith({
-    expectedSubject: String(identity.id),
-    accessToken: login.accessToken,
-    refreshToken: login.refreshToken,
-  });
+  expect(commit).toHaveBeenCalledWith(
+    {
+      expectedSubject: String(identity.id),
+      accessToken: login.accessToken,
+      refreshToken: login.refreshToken,
+    },
+    expect.any(Function),
+  );
   expect(await screen.findByLabelText('Search articles')).toBeVisible();
   await fireEvent.press(screen.getByRole('button', { name: 'Profile' }));
   expect(

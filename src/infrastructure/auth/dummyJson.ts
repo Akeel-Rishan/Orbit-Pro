@@ -1,14 +1,16 @@
 import { academicAuthOrigin } from '../../config/academic';
-import type {
-  AuthFailure,
-  AuthProvider,
-  AuthResult,
+import {
+  type AuthFailure,
+  type AuthProvider,
+  type AuthResult,
+  validToken,
 } from '../../features/auth/contracts';
 
 const timeoutMs = 15_000;
 const endpoints = {
   login: { path: '/auth/login', method: 'POST', status: 200 },
   identity: { path: '/auth/me', method: 'GET', status: 200 },
+  refresh: { path: '/auth/refresh', method: 'POST', status: 200 },
   registration: { path: '/users/add', method: 'POST', status: 201 },
 } as const;
 
@@ -31,14 +33,6 @@ function subject(id: unknown): string | undefined {
   return typeof id === 'number' && Number.isSafeInteger(id) && id > 0
     ? String(id)
     : undefined;
-}
-
-function token(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    /^[\x21-\x7e]+$/.test(value) &&
-    !/\s/.test(value)
-  );
 }
 
 function namePart(value: unknown) {
@@ -73,6 +67,10 @@ async function classify(
     if (status === 401 || body?.message === 'Invalid credentials')
       return failure('invalidCredentials');
   }
+  if (operation === 'identity' && status === 401)
+    return failure('accessRejected');
+  if (operation === 'refresh' && (status === 401 || status === 403))
+    return failure('invalidSession');
   if (operation === 'registration' && (status === 400 || status === 422))
     return failure('validation');
   return failure(
@@ -151,8 +149,8 @@ export function createDummyJsonAuth(
           const expectedSubject = subject(body.id);
           if (
             expectedSubject &&
-            token(body.accessToken) &&
-            token(body.refreshToken)
+            validToken(body.accessToken) &&
+            validToken(body.refreshToken)
           ) {
             return {
               expectedSubject,
@@ -164,9 +162,7 @@ export function createDummyJsonAuth(
         { username, password },
       ),
     verifyIdentity: async record => {
-      if (!token(record.accessToken)) return failure('invalidResponse');
-      // A failed identity request is nonterminal here. Step 24 owns refresh and
-      // the decision that a stored credential is definitively unusable.
+      if (!validToken(record.accessToken)) return failure('invalidResponse');
       return request(
         'identity',
         body => {
@@ -178,6 +174,22 @@ export function createDummyJsonAuth(
         },
         undefined,
         record.accessToken,
+      );
+    },
+    refresh: async ({ expectedSubject, refreshToken }) => {
+      if (!validToken(refreshToken)) return failure('invalidResponse');
+      return request(
+        'refresh',
+        body => {
+          if (validToken(body.accessToken) && validToken(body.refreshToken)) {
+            return {
+              expectedSubject,
+              accessToken: body.accessToken,
+              refreshToken: body.refreshToken,
+            };
+          }
+        },
+        { refreshToken },
       );
     },
     simulateRegistration: ({ name, username, email }) => {

@@ -8,7 +8,7 @@ import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.facebook.react.modules.network.NetworkingModule
 
-private val academicAuthPaths = setOf("/auth/login", "/auth/me", "/users/add")
+private val academicAuthPaths = setOf("/auth/login", "/auth/me", "/auth/refresh", "/users/add")
 
 class MainApplication : Application(), ReactApplication {
 

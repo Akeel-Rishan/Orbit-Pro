@@ -1,13 +1,13 @@
-import type {
-  AuthAdapters,
-  AuthFailure,
-  AuthResult,
-  LoginInput,
-  ProtectedSession,
-  RegistrationInput,
-  VerifiedIdentity,
+import {
+  type AuthAdapters,
+  type AuthFailure,
+  type LoginInput,
+  type RegistrationInput,
+  type VerifiedIdentity,
+  validRecord,
 } from './contracts';
-import { retryAt, safeAuthFailure } from './failures';
+import { authRequest, retryAt } from './failures';
+import { createRestoreIdentityCheck, validIdentity } from './restoreIdentity';
 import {
   authActions,
   type AuthState,
@@ -22,52 +22,12 @@ type AuthStore = {
   ): unknown;
 };
 
-// Step 24 supplies a real protected slot. The unprovisioned adapter stages nothing.
+// An older APK can load the new debug bundle without a linked protected slot.
 export const unprovisionedSessionStore: AuthAdapters['storage'] = {
   read: async () => ({ status: 'absent' }),
   commit: async () => 'unavailable',
   clear: async () => 'unconfirmed',
 };
-
-function validSubject(subject: string) {
-  if (typeof subject !== 'string') return false;
-  const id = Number(subject);
-  return Number.isSafeInteger(id) && id > 0 && String(id) === subject;
-}
-
-function validRecord(record: ProtectedSession) {
-  return (
-    record &&
-    validSubject(record.expectedSubject) &&
-    typeof record.accessToken === 'string' &&
-    typeof record.refreshToken === 'string' &&
-    Boolean(record.accessToken.trim() && record.refreshToken.trim())
-  );
-}
-
-function validIdentity(
-  identity: VerifiedIdentity | undefined,
-): identity is VerifiedIdentity {
-  return Boolean(
-    identity &&
-      validSubject(identity.subject) &&
-      typeof identity.name === 'string' &&
-      identity.name.trim(),
-  );
-}
-
-async function request<T>(
-  run: () => Promise<AuthResult<T>>,
-): Promise<AuthResult<T>> {
-  try {
-    const result = await run();
-    return result.ok
-      ? result
-      : { ok: false, failure: safeAuthFailure(result.failure) };
-  } catch {
-    return { ok: false, failure: { code: 'unknown' } };
-  }
-}
 
 function canSubmit(submission: Submission) {
   return (
@@ -174,7 +134,12 @@ export function createAuthController(
       return;
     }
     if (saved?.status !== 'present' || !validRecord(saved.record)) {
-      recoverRestore(generation, { code: 'storage' });
+      recoverRestore(generation, {
+        code:
+          saved?.status === 'malformed' || saved?.status === 'present'
+            ? 'invalidStoredSession'
+            : 'storage',
+      });
       return;
     }
     if (!provider) {
@@ -182,43 +147,26 @@ export function createAuthController(
       return;
     }
 
-    const result = await request(() =>
-      provider.verifyIdentity(saved.record, 'restore'),
+    const isCurrent = () => current(generation);
+    const checkIdentity = createRestoreIdentityCheck(
+      saved.record,
+      provider,
+      isCurrent,
+      async replacement =>
+        (await secure(generation, () =>
+          storage.commit(replacement, isCurrent),
+        )) === 'confirmed',
     );
+    const result = await checkIdentity();
     if (!current(generation)) return;
     if (!result.ok) {
       if (result.failure.code === 'invalidSession') await clear(false);
+      else if (result.failure.code === 'storage')
+        recoverClear(generation, false);
       else recoverRestore(generation, result.failure);
       return;
     }
-
-    const identity = result.value?.identity;
-    const replacement = result.value?.replacement;
-    if (!validIdentity(identity)) {
-      recoverRestore(generation, { code: 'invalidResponse' });
-      return;
-    }
-    if (identity.subject !== saved.record.expectedSubject) {
-      await clear(false);
-      return;
-    }
-    if (
-      replacement &&
-      (!validRecord(replacement) ||
-        identity.subject !== replacement.expectedSubject)
-    ) {
-      recoverRestore(generation, { code: 'invalidResponse' });
-      return;
-    }
-    if (
-      replacement &&
-      (await secure(generation, () => storage.commit(replacement))) !==
-        'confirmed'
-    ) {
-      recoverClear(generation, false);
-      return;
-    }
-    admit(generation, identity);
+    admit(generation, result.value);
   }
 
   async function signIn(input: LoginInput) {
@@ -241,7 +189,7 @@ export function createAuthController(
       return;
     }
 
-    const grant = await request(() =>
+    const grant = await authRequest(() =>
       provider.login({ username: input.username, password: input.password }),
     );
     if (!current(generation)) return;
@@ -253,7 +201,7 @@ export function createAuthController(
       fail({ code: 'invalidResponse' });
       return;
     }
-    const verification = await request(() =>
+    const verification = await authRequest(() =>
       provider.verifyIdentity(grant.value, 'login'),
     );
     if (!current(generation)) return;
@@ -273,7 +221,7 @@ export function createAuthController(
     }
     const persisted = await secure(generation, () => {
       loginCommitGeneration = generation;
-      return storage.commit(grant.value);
+      return storage.commit(grant.value, () => current(generation));
     });
     if (persisted === 'unavailable') {
       fail({ code: 'persistenceUnavailable' });
@@ -310,7 +258,7 @@ export function createAuthController(
       return false;
     }
     submit(generation, 'registration', { status: 'pending' });
-    const result = await request(() =>
+    const result = await authRequest(() =>
       provider.simulateRegistration({
         name: input.name,
         username: input.username,
@@ -331,6 +279,8 @@ export function createAuthController(
 
   return {
     bootstrap: () => (get().generation === 0 ? restore() : Promise.resolve()),
+    revalidate: () =>
+      get().session.status === 'signedIn' ? restore() : Promise.resolve(),
     signIn,
     cancelLogin: () => {
       const { generation, login, session } = get();

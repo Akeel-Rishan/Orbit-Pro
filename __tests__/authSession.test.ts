@@ -136,7 +136,7 @@ test.each(['confirmed', 'unconfirmed'] as const)(
     const restoring = auth.bootstrap();
     await writing.promise;
     expect(snapshot().session.status).toBe('restoring');
-    expect(commit).toHaveBeenCalledWith(replacement);
+    expect(commit).toHaveBeenCalledWith(replacement, expect.any(Function));
     persistence.resolve(result);
     await restoring;
     if (result === 'confirmed') {
@@ -222,7 +222,7 @@ test('login stays separate and Redux only sees the verified projection and safe 
     login: { status: 'pending' },
   });
   expect(login).toHaveBeenCalledTimes(2);
-  expect(commit).toHaveBeenCalledWith(fixtureRecord);
+  expect(commit).toHaveBeenCalledWith(fixtureRecord, expect.any(Function));
   committed.resolve('confirmed');
   await pending;
   expect(snapshot().session).toEqual({

@@ -4,6 +4,7 @@ import { validateAcademicConfig } from '../../config/academic';
 import type { AcademicBuild } from '../../config/build';
 import { unprovisionedSessionStore } from '../../features/auth';
 import { createDummyJsonAuth } from '../../infrastructure/auth/dummyJson';
+import { createProtectedSessionStore } from '../../infrastructure/auth/protectedSessionStore';
 import type { AcademicDependencies } from '../bootstrap/authConfiguration';
 import type { AppStore } from '../store';
 import { StartupUnavailable } from './StartupUnavailable';
@@ -27,15 +28,18 @@ export function createAcademicRoot(
       Platform.OS === 'android' &&
       typeof orbitBuild === 'object' &&
       orbitBuild !== null &&
-      'authRedirectGuard' in orbitBuild &&
-      orbitBuild.authRedirectGuard === true;
+      'authRefreshRedirectGuard' in orbitBuild &&
+      orbitBuild.authRefreshRedirectGuard === true;
     const auth = dependencies?.auth ?? {
       // The Android client blocks auth redirects before a credential-bearing
       // request can be replayed. Native iOS fetch has no equivalent guard yet.
       provider: hasNativeRedirectGuard
         ? createDummyJsonAuth(config.auth.baseUrl)
         : undefined,
-      storage: unprovisionedSessionStore,
+      storage:
+        hasNativeRedirectGuard || Platform.OS === 'ios'
+          ? createProtectedSessionStore(config.storage)
+          : unprovisionedSessionStore,
     };
     return (
       <App

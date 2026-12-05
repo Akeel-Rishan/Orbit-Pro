@@ -12,6 +12,9 @@ jest.mock(
 jest.mock('@react-native-vector-icons/feather/static', () => ({
   Feather: () => null,
 }));
+jest.mock('react-native-keychain', () => ({
+  getGenericPassword: async () => false,
+}));
 
 // The first native-preset render loads and transforms React Native modules.
 jest.setTimeout(30_000);

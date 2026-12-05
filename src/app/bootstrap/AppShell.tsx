@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StatusBar } from 'react-native';
+import { AppState, StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { AuthController } from '../../features/auth';
 import { RootNavigator } from '../../navigation/RootNavigator';
@@ -20,6 +20,15 @@ export function AppShell({
   useEffect(() => {
     dispatch(shellStarted());
     auth.bootstrap();
+    let needsRevalidation = false;
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'background') needsRevalidation = true;
+      if (state === 'active' && needsRevalidation) {
+        needsRevalidation = false;
+        auth.revalidate();
+      }
+    });
+    return () => subscription.remove();
   }, [auth, dispatch]);
 
   return (
