@@ -81,7 +81,11 @@ test('read failure and transient online failure preserve the protected slot on R
     status: 'signedIn',
     identity: fixtureIdentity,
   });
-  expect(verifyIdentity).toHaveBeenCalledWith(fixtureRecord, 'restore');
+  expect(verifyIdentity).toHaveBeenCalledWith(
+    fixtureRecord,
+    'restore',
+    expect.objectContaining({ aborted: false }),
+  );
   expect(read).toHaveBeenCalledTimes(3);
   expect(clear).not.toHaveBeenCalled();
   expect(commit).not.toHaveBeenCalled();
@@ -402,8 +406,11 @@ test('registration omits password, discards a cancelled completion, and creates 
   const pending = auth.register(withPassword);
   expect(await auth.register(withPassword)).toBe(false);
   expect(registration).toHaveBeenCalledTimes(1);
-  expect(registration).toHaveBeenCalledWith(fixtureRegistration);
   auth.cancelRegistration();
+  expect(registration).toHaveBeenCalledWith(
+    fixtureRegistration,
+    expect.objectContaining({ aborted: true }),
+  );
   result.resolve({ ok: true, value: 'simulated' });
   expect(await pending).toBe(false);
   expect(await auth.register(withPassword)).toBe(true);

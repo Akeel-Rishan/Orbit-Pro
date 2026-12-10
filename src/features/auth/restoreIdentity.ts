@@ -32,6 +32,7 @@ export function createRestoreIdentityCheck(
   provider: AuthProvider,
   isCurrent: () => boolean,
   commit: (replacement: ProtectedSession) => Promise<boolean>,
+  signal?: AbortSignal,
 ) {
   let renewal: Promise<AuthResult<VerifiedIdentity>> | undefined;
 
@@ -60,7 +61,7 @@ export function createRestoreIdentityCheck(
   async function refresh(): Promise<AuthResult<VerifiedIdentity>> {
     const renew = provider.refresh;
     if (!renew) return failure('invalidSession');
-    const updated = await authRequest(() => renew(record));
+    const updated = await authRequest(() => renew(record, signal));
     if (!isCurrent()) return failure('invalidSession');
     if (!updated.ok) return updated;
     if (
@@ -70,7 +71,7 @@ export function createRestoreIdentityCheck(
       return failure('invalidResponse');
     }
     const replay = await authRequest(() =>
-      provider.verifyIdentity(updated.value, 'restore'),
+      provider.verifyIdentity(updated.value, 'restore', signal),
     );
     if (!replay.ok) {
       return replay.failure.code === 'accessRejected'
@@ -85,7 +86,7 @@ export function createRestoreIdentityCheck(
     if (!isCurrent()) return failure('invalidSession');
     if (renewal) return renewal;
     const result = await authRequest(() =>
-      provider.verifyIdentity(record, 'restore'),
+      provider.verifyIdentity(record, 'restore', signal),
     );
     if (!isCurrent()) return failure('invalidSession');
     if (renewal) return renewal;

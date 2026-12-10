@@ -45,12 +45,20 @@ export function createAuthController(
   const current = (generation: number) => get().generation === generation;
   let storageTail = Promise.resolve();
   let clearance: Promise<void> | undefined;
+  let sessionRequest = new AbortController();
+  let registrationRequest: AbortController | undefined;
   let registrationAttempt = 0;
   let loginCommitGeneration: number | undefined;
 
   function start(session: SessionStatus, loginPending = false) {
     const next = get().generation + 1;
+    const retiringSession = sessionRequest;
+    const retiringRegistration = registrationRequest;
+    sessionRequest = new AbortController();
+    registrationRequest = undefined;
     store.dispatch(authActions.startGeneration({ session, loginPending }));
+    retiringSession.abort();
+    retiringRegistration?.abort();
     return next;
   }
 
@@ -100,7 +108,9 @@ export function createAuthController(
     if (get().session.status === 'signingOut') {
       return clearance ?? Promise.resolve();
     }
-    const generation = start({ status: 'signingOut', reportSignOut });
+    const generation = get().generation + 1;
+    // Queue first so a synchronous abort listener can join the same completion.
+    // Native work starts in a microtask, after the generation is retired.
     clearance = secure(generation, () => storage.clear()).then(result => {
       if (result === 'confirmedAbsent') {
         publish(
@@ -113,6 +123,7 @@ export function createAuthController(
         recoverClear(generation, reportSignOut);
       }
     });
+    start({ status: 'signingOut', reportSignOut });
     return clearance;
   }
 
@@ -120,8 +131,8 @@ export function createAuthController(
     publish(generation, { status: 'signedIn', identity: { subject, name } });
   }
 
-  async function restore() {
-    const generation = start({ status: 'restoring' });
+  async function restore(generation = start({ status: 'restoring' })) {
+    const signal = sessionRequest.signal;
     const saved = await secure(generation, () => storage.read());
     if (!current(generation)) return;
 
@@ -156,6 +167,7 @@ export function createAuthController(
         (await secure(generation, () =>
           storage.commit(replacement, isCurrent),
         )) === 'confirmed',
+      signal,
     );
     const result = await checkIdentity();
     if (!current(generation)) return;
@@ -178,6 +190,8 @@ export function createAuthController(
     )
       return;
     const generation = start({ status: 'signedOut' }, true);
+    const signal = sessionRequest.signal;
+    if (!current(generation)) return;
     const fail = (failure: AuthFailure) =>
       submit(generation, 'login', { status: 'failed', failure });
     if (!input.username.trim() || !input.password.trim()) {
@@ -190,7 +204,10 @@ export function createAuthController(
     }
 
     const grant = await authRequest(() =>
-      provider.login({ username: input.username, password: input.password }),
+      provider.login(
+        { username: input.username, password: input.password },
+        signal,
+      ),
     );
     if (!current(generation)) return;
     if (!grant.ok) {
@@ -202,7 +219,7 @@ export function createAuthController(
       return;
     }
     const verification = await authRequest(() =>
-      provider.verifyIdentity(grant.value, 'login'),
+      provider.verifyIdentity(grant.value, 'login', signal),
     );
     if (!current(generation)) return;
     if (!verification.ok) {
@@ -257,14 +274,21 @@ export function createAuthController(
       });
       return false;
     }
+    const request = new AbortController();
+    registrationRequest = request;
     submit(generation, 'registration', { status: 'pending' });
+    if (request.signal.aborted) return false;
     const result = await authRequest(() =>
-      provider.simulateRegistration({
-        name: input.name,
-        username: input.username,
-        email: input.email,
-      }),
+      provider.simulateRegistration(
+        {
+          name: input.name,
+          username: input.username,
+          email: input.email,
+        },
+        request.signal,
+      ),
     );
+    if (registrationRequest === request) registrationRequest = undefined;
     if (!current(generation) || attempt !== registrationAttempt) return false;
     if (!result.ok || result.value !== 'simulated') {
       submit(generation, 'registration', {
@@ -279,8 +303,14 @@ export function createAuthController(
 
   return {
     bootstrap: () => (get().generation === 0 ? restore() : Promise.resolve()),
-    revalidate: () =>
-      get().session.status === 'signedIn' ? restore() : Promise.resolve(),
+    revalidate: () => {
+      const { generation, session } = get();
+      if (session.status !== 'signedIn') return Promise.resolve();
+      // The same account still owns an already-activated Profile sign-out.
+      // Private navigation stays gated while the session is revalidated.
+      publish(generation, { status: 'restoring' });
+      return restore(generation);
+    },
     signIn,
     cancelLogin: () => {
       const { generation, login, session } = get();
@@ -294,12 +324,16 @@ export function createAuthController(
     register,
     cancelRegistration: () => {
       registrationAttempt++;
+      const request = registrationRequest;
+      registrationRequest = undefined;
       const { generation } = get();
       submit(generation, 'registration', { status: 'idle' });
+      request?.abort();
     },
-    retry: () => {
+    retry: (owner = get().generation) => {
       const { session } = get();
       if (
+        !current(owner) ||
         session.status !== 'recovery' ||
         Date.now() < retryAt(session.failure)
       )
@@ -308,13 +342,16 @@ export function createAuthController(
         ? restore()
         : clear(session.reportSignOut);
     },
-    useAnotherAccount: () => {
+    useAnotherAccount: (owner = get().generation) => {
       const { session } = get();
-      return session.status === 'recovery' && session.operation === 'restore'
+      return current(owner) &&
+        session.status === 'recovery' &&
+        session.operation === 'restore'
         ? clear(false)
         : Promise.resolve();
     },
-    signOut: () => {
+    signOut: (owner = get().generation) => {
+      if (!current(owner)) return Promise.resolve();
       const { session, login } = get();
       if (session.status === 'signedOut' && login.status !== 'pending')
         return Promise.resolve();

@@ -25,6 +25,7 @@ export function safeAuthFailure(failure: AuthFailure): AuthFailure {
     case 'validation':
     case 'offline':
     case 'network':
+    case 'cancelled':
     case 'timeout':
     case 'serviceUnavailable':
     case 'invalidResponse':

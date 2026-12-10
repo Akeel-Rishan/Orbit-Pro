@@ -179,7 +179,11 @@ export function PrivateNavigator({
               {() => (
                 <RouteFrame>
                   <RouteTitle>{name}</RouteTitle>
-                  <AppButton label="Sign out" onPress={signOut} />
+                  <AppButton
+                    label="Sign out"
+                    busyLabel="Signing out…"
+                    onPress={signOut}
+                  />
                 </RouteFrame>
               )}
             </Settings.Screen>

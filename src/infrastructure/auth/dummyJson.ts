@@ -85,14 +85,23 @@ export function createDummyJsonAuth(
   async function request<T>(
     operation: Operation,
     decode: (value: Record<string, unknown>) => T | undefined,
-    payload?: Record<string, string>,
-    accessToken?: string,
+    {
+      payload,
+      accessToken,
+      signal,
+    }: {
+      payload?: Record<string, string>;
+      accessToken?: string;
+      signal?: AbortSignal;
+    },
   ): Promise<AuthResult<T>> {
+    if (signal?.aborted) return failure('cancelled');
     if (baseUrl !== academicAuthOrigin) return failure('serviceUnavailable');
     const endpoint = endpoints[operation];
     const url = baseUrl + endpoint.path;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let onAbort: (() => void) | undefined;
 
     async function sendAndDecode(): Promise<AuthResult<T>> {
       const headers: Record<string, string> = {
@@ -126,23 +135,27 @@ export function createDummyJsonAuth(
         : { ok: true, value };
     }
 
-    const deadline = new Promise<AuthResult<T>>(resolve => {
-      timer = setTimeout(() => {
-        resolve(failure('timeout'));
+    const interruption = new Promise<AuthResult<T>>(resolve => {
+      const interrupt = (code: 'cancelled' | 'timeout') => {
+        resolve(failure(code));
         controller.abort();
-      }, timeoutMs);
+      };
+      onAbort = () => interrupt('cancelled');
+      signal?.addEventListener('abort', onAbort);
+      timer = setTimeout(() => interrupt('timeout'), timeoutMs);
     });
     try {
-      return await Promise.race([sendAndDecode(), deadline]);
+      return await Promise.race([interruption, sendAndDecode()]);
     } catch {
       return failure('network');
     } finally {
       clearTimeout(timer);
+      if (onAbort) signal?.removeEventListener('abort', onAbort);
     }
   }
 
   return {
-    login: ({ username, password }) =>
+    login: ({ username, password }, signal) =>
       request(
         'login',
         body => {
@@ -159,9 +172,9 @@ export function createDummyJsonAuth(
             };
           }
         },
-        { username, password },
+        { payload: { username, password }, signal },
       ),
-    verifyIdentity: async record => {
+    verifyIdentity: async (record, _purpose, signal) => {
       if (!validToken(record.accessToken)) return failure('invalidResponse');
       return request(
         'identity',
@@ -172,11 +185,10 @@ export function createDummyJsonAuth(
           if (id && first && last)
             return { identity: { subject: id, name: `${first} ${last}` } };
         },
-        undefined,
-        record.accessToken,
+        { accessToken: record.accessToken, signal },
       );
     },
-    refresh: async ({ expectedSubject, refreshToken }) => {
+    refresh: async ({ expectedSubject, refreshToken }, signal) => {
       if (!validToken(refreshToken)) return failure('invalidResponse');
       return request(
         'refresh',
@@ -189,10 +201,10 @@ export function createDummyJsonAuth(
             };
           }
         },
-        { refreshToken },
+        { payload: { refreshToken }, signal },
       );
     },
-    simulateRegistration: ({ name, username, email }) => {
+    simulateRegistration: ({ name, username, email }, signal) => {
       const fullName = name.trim();
       const boundary = fullName.search(/\s/u);
       const firstName = boundary < 0 ? fullName : fullName.slice(0, boundary);
@@ -200,7 +212,7 @@ export function createDummyJsonAuth(
       return request(
         'registration',
         body => (subject(body.id) ? ('simulated' as const) : undefined),
-        { firstName, lastName, username, email },
+        { payload: { firstName, lastName, username, email }, signal },
       );
     },
   };

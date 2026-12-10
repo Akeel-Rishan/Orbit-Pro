@@ -30,6 +30,12 @@ export function RootNavigator({
 }) {
   const session = useAppSelector(state => state.auth.session);
   const generation = useAppSelector(state => state.auth.generation);
+  const history =
+    session.status === 'signedIn'
+      ? `private-${generation}`
+      : session.status === 'signedOut'
+      ? 'auth'
+      : 'session-gate';
   const waiting = useRetryWait(
     session.status === 'recovery' ? session.failure : undefined,
   );
@@ -48,8 +54,14 @@ export function RootNavigator({
   };
 
   return (
-    <NavigationContainer theme={theme}>
-      <Root.Navigator screenOptions={{ headerShown: false, animation: 'none' }}>
+    <NavigationContainer key={history} theme={theme}>
+      <Root.Navigator
+        screenOptions={{
+          headerShown: false,
+          animation: 'none',
+          gestureEnabled: false,
+        }}
+      >
         {(session.status === 'restoring' ||
           session.status === 'signingOut') && (
           <Root.Screen name="Launch">
@@ -92,13 +104,13 @@ export function RootNavigator({
                     retry={{
                       label: clearing ? 'Retry sign-out' : 'Retry',
                       disabled: waiting,
-                      onPress: auth.retry,
+                      onPress: () => auth.retry(generation),
                     }}
                   />
                   {!clearing && (
                     <AppButton
                       label="Use another account"
-                      onPress={auth.useAnotherAccount}
+                      onPress={() => auth.useAnotherAccount(generation)}
                     />
                   )}
                 </RouteFrame>
@@ -119,7 +131,7 @@ export function RootNavigator({
           </Root.Screen>
         )}
         {session.status === 'signedIn' && (
-          <Root.Screen name="Private" navigationKey={String(generation)}>
+          <Root.Screen name="Private">
             {() => (
               <PrivateNavigator
                 content={
@@ -127,7 +139,7 @@ export function RootNavigator({
                   emptyContent
                 }
                 name={session.identity.name}
-                signOut={auth.signOut}
+                signOut={() => auth.signOut(generation)}
               />
             )}
           </Root.Screen>

@@ -6,7 +6,11 @@ import {
 } from '../src/config/academic';
 import { unprovisionedSessionStore } from '../src/features/auth';
 import { createDummyJsonAuth } from '../src/infrastructure/auth/dummyJson';
-import { fixtureLogin, testStorage } from '../tests/fixtures/auth-session';
+import {
+  fixtureLogin,
+  fixtureRecord,
+  testStorage,
+} from '../tests/fixtures/auth-session';
 import identity from '../tests/fixtures/providers/dummyjson/current-user-success.json';
 import invalid from '../tests/fixtures/providers/dummyjson/invalid-login.json';
 import login from '../tests/fixtures/providers/dummyjson/login-success.json';
@@ -282,6 +286,30 @@ test('transport only targets the validated origin and bounds requests', async ()
   });
   expect(send).toHaveBeenCalledTimes(1);
   expect(send.mock.calls[0][1].signal.aborted).toBe(true);
+});
+
+test('retiring an account aborts in-flight transport and refuses a replay with the same signal', async () => {
+  const outgoing = new AbortController();
+  const send = jest.fn().mockImplementation(() => new Promise(() => {}));
+  const provider = createDummyJsonAuth(academicAuthOrigin, send);
+  const refresh = provider.refresh?.(fixtureRecord, outgoing.signal);
+  expect(send).toHaveBeenCalledTimes(1);
+  const nativeSignal = send.mock.calls[0][1].signal;
+  expect(nativeSignal.aborted).toBe(false);
+
+  outgoing.abort();
+  expect(nativeSignal.aborted).toBe(true);
+  await expect(refresh).resolves.toEqual({
+    ok: false,
+    failure: { code: 'cancelled' },
+  });
+  await expect(
+    provider.verifyIdentity(fixtureRecord, 'restore', outgoing.signal),
+  ).resolves.toEqual({
+    ok: false,
+    failure: { code: 'cancelled' },
+  });
+  expect(send).toHaveBeenCalledTimes(1);
 });
 
 test.each(['10', 'Thu, 01 Jan 1970 00:00:20 GMT'])(

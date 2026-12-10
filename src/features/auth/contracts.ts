@@ -50,6 +50,7 @@ export type AuthFailure =
         | 'validation'
         | 'offline'
         | 'network'
+        | 'cancelled'
         | 'timeout'
         | 'serviceUnavailable'
         | 'invalidResponse'
@@ -65,18 +66,26 @@ export type AuthResult<T> =
   | { ok: false; failure: AuthFailure };
 
 export type AuthProvider = {
-  login(input: LoginInput): Promise<AuthResult<ProtectedSession>>;
+  login(
+    input: LoginInput,
+    signal?: AbortSignal,
+  ): Promise<AuthResult<ProtectedSession>>;
   // A 401 from the bearer lookup is 'accessRejected'. The coordinator may
   // refresh once for a verified slot. Login has no automatic replay.
   verifyIdentity(
     record: ProtectedSession,
     purpose: 'login' | 'restore',
+    signal?: AbortSignal,
   ): Promise<
     AuthResult<{ identity: VerifiedIdentity; replacement?: ProtectedSession }>
   >;
-  refresh?(record: ProtectedSession): Promise<AuthResult<ProtectedSession>>;
+  refresh?(
+    record: ProtectedSession,
+    signal?: AbortSignal,
+  ): Promise<AuthResult<ProtectedSession>>;
   simulateRegistration(
     input: RegistrationInput,
+    signal?: AbortSignal,
   ): Promise<AuthResult<'simulated'>>;
 };
 

@@ -5,15 +5,18 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
-import { BackHandler } from 'react-native';
+import { AppState, BackHandler } from 'react-native';
 import { createAcademicRoot } from '../src/app/composition/academic';
 import { academicDevelopment } from '../src/config/academic';
 import type {
   AuthAdapters,
+  AuthProvider,
+  ProtectedSession,
   ProtectedSessionRead,
 } from '../src/features/auth/contracts';
 import { parseDetailsParams } from '../src/navigation/routes';
 import { isAcademicContentId } from '../src/shared/contracts/contentId';
+import * as actions from '../src/theme/ui/Actions';
 import {
   fixtureIdentity,
   fixtureLogin,
@@ -52,23 +55,32 @@ const unrelated = {
   publisher: 'SpaceNews',
 };
 const preview = { articles: [article, unrelated], saved: [article] };
+const nextIdentity = { subject: '73', name: 'Second verified traveller' };
+const nextRecord = { ...fixtureRecord, expectedSubject: nextIdentity.subject };
+const nextArticle = { ...unrelated, title: 'Second traveller’s solar article' };
 const signedOut = { status: 'absent' } as const;
 const saved = { status: 'present', record: fixtureRecord } as const;
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>(complete => {
+  let reject!: (reason: Error) => void;
+  const promise = new Promise<T>((complete, fail) => {
     resolve = complete;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 
-async function renderRoot(auth: AuthAdapters) {
+async function renderRoot(auth: AuthAdapters, withNextContent = false) {
   const Root = createAcademicRoot(academicDevelopment, {
     auth,
     fixtures: {
-      contentFor: subject =>
-        subject === fixtureIdentity.subject ? preview : undefined,
+      contentFor: subject => {
+        if (subject === fixtureIdentity.subject) return preview;
+        if (withNextContent && subject === nextIdentity.subject) {
+          return { articles: [nextArticle], saved: [nextArticle] };
+        }
+      },
     },
   });
   return render(<Root orbitBuild={academicDevelopment} />);
@@ -85,12 +97,18 @@ async function fillLogin() {
   );
 }
 
-async function startPendingAction(name: string) {
-  const button = screen.getByRole('button', { name });
+function pendingAction(name: string) {
+  const click = screen.getByRole('button', { name }).props.onClick;
+  return () => click({ stopPropagation: jest.fn() });
+}
+
+async function startPendingAction(name: string, repeat = false) {
+  const invoke = pendingAction(name);
   // RNTL awaits the handler's promise. Keep the deferred operation pending
   // until the test has inspected the gated route.
   await act(() => {
-    button.props.onClick({ stopPropagation: jest.fn() });
+    invoke();
+    if (repeat) invoke();
   });
 }
 
@@ -241,11 +259,15 @@ test('restored user returns from Home and Favourites Details to the originating 
 });
 
 test('rejected login stays on Login, and logout from Details closes private Back history before clearance', async () => {
+  let persisted: ProtectedSession | undefined;
   const cleanup = deferred<'unconfirmed'>();
   const clearLocalSession = jest
     .fn()
     .mockReturnValueOnce(cleanup.promise)
-    .mockResolvedValueOnce('confirmedAbsent');
+    .mockImplementationOnce(async () => {
+      persisted = undefined;
+      return 'confirmedAbsent';
+    });
   const back = observeAndroidBack();
   const signIn = jest
     .fn()
@@ -258,7 +280,7 @@ test('rejected login stays on Login, and logout from Details closes private Back
       ok: true,
       value: { ...fixtureRecord, expectedSubject: '73' },
     });
-  await renderRoot({
+  const adapters = {
     provider: testProvider({
       login: signIn,
       verifyIdentity: async record => ({
@@ -271,8 +293,17 @@ test('rejected login stays on Login, and logout from Details closes private Back
         },
       }),
     }),
-    storage: testStorage({ clear: clearLocalSession }),
-  });
+    storage: testStorage({
+      read: async () =>
+        persisted ? { status: 'present', record: persisted } : signedOut,
+      commit: async record => {
+        persisted = record;
+        return 'confirmed';
+      },
+      clear: clearLocalSession,
+    }),
+  };
+  const root = await renderRoot(adapters);
   await fillLogin();
   await fireEvent.press(await screen.findByRole('button', { name: 'Sign in' }));
   expect(
@@ -290,8 +321,10 @@ test('rejected login stays on Login, and logout from Details closes private Back
   expect(
     await screen.findByRole('header', { name: fixtureIdentity.name }),
   ).toBeVisible();
-  await startPendingAction('Sign out');
+  await startPendingAction('Sign out', true);
   expect(await screen.findByText('Checking local clearance…')).toBeVisible();
+  expect(screen.getByText('Checking local clearance…')).toBeBusy();
+  expect(clearLocalSession).toHaveBeenCalledTimes(1);
   expect(await back()).toBe(false);
   expect(screen.queryByLabelText('Home')).toBeNull();
   await act(() => cleanup.resolve('unconfirmed'));
@@ -302,8 +335,14 @@ test('rejected login stays on Login, and logout from Details closes private Back
   expect(screen.queryByText('Signed out on this device')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Retry sign-out' }));
   expect(await screen.findByText('Signed out on this device')).toBeVisible();
+  expect(clearLocalSession).toHaveBeenCalledTimes(2);
   expect(await back()).toBe(false);
   expect(screen.queryByRole('header', { name: article.title })).toBeNull();
+  await root.unmount();
+  await renderRoot(adapters);
+  expect(await screen.findByRole('header', { name: 'Login' })).toBeVisible();
+  expect(await back()).toBe(false);
+  expect(screen.queryByLabelText('Home')).toBeNull();
   await fillLogin();
   await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
   expect(await screen.findByText('No articles available')).toBeVisible();
@@ -311,6 +350,134 @@ test('rejected login stays on Login, and logout from Details closes private Back
   expect(await screen.findByText('No saved articles')).toBeVisible();
   expect(screen.queryByRole('button', { name: article.title })).toBeNull();
 });
+
+test.each(['success', 'rejection'] as const)(
+  'a retired refresh %s and a queued Profile action cannot change the next account',
+  async outcome => {
+    const back = observeAndroidBack();
+    const renderedButtons = jest.spyOn(actions, 'AppButton');
+    let appState: ((state: 'active' | 'background') => void) | undefined;
+    jest
+      .spyOn(AppState, 'addEventListener')
+      .mockImplementation((_type, listener) => {
+        appState = listener;
+        return { remove: jest.fn() };
+      });
+    const started = deferred<AbortSignal | undefined>();
+    const response =
+      deferred<Awaited<ReturnType<NonNullable<AuthProvider['refresh']>>>>();
+    let persisted: ProtectedSession | undefined = fixtureRecord;
+    const commit = jest.fn(async (record: ProtectedSession) => {
+      persisted = record;
+      return 'confirmed' as const;
+    });
+    const clear = jest.fn(async () => {
+      persisted = undefined;
+      return 'confirmedAbsent' as const;
+    });
+    const verifyIdentity = jest
+      .fn<
+        ReturnType<AuthProvider['verifyIdentity']>,
+        Parameters<AuthProvider['verifyIdentity']>
+      >()
+      .mockResolvedValueOnce({ ok: true, value: { identity: fixtureIdentity } })
+      .mockResolvedValueOnce({ ok: false, failure: { code: 'accessRejected' } })
+      .mockResolvedValueOnce({ ok: true, value: { identity: nextIdentity } });
+    await renderRoot(
+      {
+        provider: testProvider({
+          verifyIdentity,
+          refresh: (_record, signal) => {
+            started.resolve(signal);
+            return response.promise; // An adapter that deliberately ignores cancellation.
+          },
+          login: async () => ({ ok: true, value: nextRecord }),
+        }),
+        storage: testStorage({
+          read: async () =>
+            persisted ? { status: 'present', record: persisted } : signedOut,
+          clear,
+          commit,
+        }),
+      },
+      true,
+    );
+    await fireEvent.changeText(
+      await screen.findByLabelText('Search articles'),
+      'Mars',
+    );
+    await fireEvent.press(screen.getByLabelText('Favourites'));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: article.title }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Profile' }));
+    expect(
+      await screen.findByRole('header', { name: fixtureIdentity.name }),
+    ).toBeVisible();
+    // Capture the action passed by the real Profile, representing a tap
+    // already dispatched before the native control is unmounted.
+    const signOutFromOldProfile = renderedButtons.mock.calls.find(
+      ([props]) => props.label === 'Sign out',
+    )?.[0].onPress;
+    if (!signOutFromOldProfile) throw new Error('Profile action was not wired');
+
+    await act(() => {
+      appState?.('background');
+      appState?.('active');
+    });
+    const signal = await started.promise;
+    expect(signal?.aborted).toBe(false);
+    expect(await screen.findByText('Checking your session…')).toBeVisible();
+    expect(screen.queryByLabelText('Favourites')).toBeNull();
+    await act(() => {
+      signOutFromOldProfile();
+    });
+    expect(signal?.aborted).toBe(true);
+    expect(await screen.findByText('Signed out on this device')).toBeVisible();
+    expect(await back()).toBe(false);
+
+    await fillLogin();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByLabelText('Home')).toBeSelected();
+    expect(screen.getByLabelText('Search articles')).toHaveProp('value', '');
+    expect(
+      screen.getByRole('button', { name: nextArticle.title }),
+    ).toBeVisible();
+    await fireEvent.press(screen.getByRole('button', { name: 'Profile' }));
+    expect(
+      await screen.findByRole('header', { name: nextIdentity.name }),
+    ).toBeVisible();
+
+    await act(() => {
+      if (outcome === 'success') {
+        response.resolve({
+          ok: true,
+          value: { ...fixtureRecord, accessToken: 'late-test-access' },
+        });
+      } else {
+        response.reject(new Error('Late synthetic provider rejection'));
+      }
+      signOutFromOldProfile();
+    });
+    expect(
+      await screen.findByRole('header', { name: nextIdentity.name }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('header', { name: fixtureIdentity.name }),
+    ).toBeNull();
+    expect(screen.queryByText('Couldn’t verify your session')).toBeNull();
+    expect(await back()).toBe(true);
+    expect(screen.getByLabelText('Home')).toBeSelected();
+    expect(screen.queryByRole('button', { name: article.title })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: nextArticle.title }),
+    ).toBeVisible();
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(persisted).toEqual(nextRecord);
+    expect(verifyIdentity).toHaveBeenCalledTimes(3);
+  },
+);
 
 test('Details accepts exactly one canonical academic article identifier', () => {
   expect(parseDetailsParams({ articleId })).toBe(articleId);

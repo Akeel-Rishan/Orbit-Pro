@@ -103,7 +103,10 @@ test('Login masks the password, deduplicates keyboard and button submission, and
     screen.getByRole('button', { name: 'Signing in…', busy: true }),
   ).toBeDisabled();
   expect(login).toHaveBeenCalledTimes(1);
-  expect(login).toHaveBeenCalledWith({ username: 'Demo.User', password });
+  expect(login).toHaveBeenCalledWith(
+    { username: 'Demo.User', password },
+    expect.objectContaining({ aborted: false }),
+  );
   await act(() => resolveFirst({ ok: false, failure: { code: 'offline' } }));
   expect(
     await screen.findByText('You’re offline. Reconnect and try again.'),
@@ -112,7 +115,10 @@ test('Login masks the password, deduplicates keyboard and button submission, and
   await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
   expect(await screen.findByLabelText('Search articles')).toBeVisible();
   expect(login).toHaveBeenCalledTimes(2);
-  expect(login).toHaveBeenLastCalledWith({ username: 'Demo.User', password });
+  expect(login).toHaveBeenLastCalledWith(
+    { username: 'Demo.User', password },
+    expect.objectContaining({ aborted: false }),
+  );
 });
 
 test('Register validates all fields, retries, and submits only the approved normalized registration data', async () => {
@@ -177,9 +183,9 @@ test('Register validates all fields, retries, and submits only the approved norm
   ).toBeVisible();
   expect(field('Password').props.value).toBe('');
   expect(screen.queryByLabelText('Favourites')).toBeNull();
-  expect(simulateRegistration.mock.calls).toEqual([
-    [{ name: 'Élise  Vũ', username: 'Demo.User', email: 'élise@Example.test' }],
-    [{ name: 'Élise  Vũ', username: 'Demo.User', email: 'élise@Example.test' }],
+  expect(simulateRegistration.mock.calls.map(([input]) => input)).toEqual([
+    { name: 'Élise  Vũ', username: 'Demo.User', email: 'élise@Example.test' },
+    { name: 'Élise  Vũ', username: 'Demo.User', email: 'élise@Example.test' },
   ]);
   expect(login).not.toHaveBeenCalled();
 });
