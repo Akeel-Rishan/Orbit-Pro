@@ -1,4 +1,5 @@
 import type { AuthAdapters } from '../../features/auth/contracts';
+import type { DiscoveryConfig } from '../../features/discovery';
 import type { NavigationContent } from '../../navigation/content';
 
 export type AcademicNavigationFixtures = {
@@ -7,5 +8,6 @@ export type AcademicNavigationFixtures = {
 
 export type AcademicDependencies = {
   auth?: AuthAdapters;
+  discovery?: DiscoveryConfig;
   fixtures?: AcademicNavigationFixtures;
 };

@@ -44,7 +44,14 @@ export function createAcademicRoot(
     return (
       <App
         initialStore={initialStore}
-        dependencies={{ ...dependencies, auth }}
+        dependencies={{
+          ...dependencies,
+          auth,
+          discovery: {
+            ...config.content,
+            environment: config.build.environment,
+          },
+        }}
       />
     );
   };

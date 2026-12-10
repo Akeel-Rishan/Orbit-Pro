@@ -11,7 +11,9 @@ type AppProps = {
 };
 
 export default function App({ initialStore, dependencies }: AppProps) {
-  const [store] = useState(() => initialStore ?? makeStore());
+  const [store] = useState(
+    () => initialStore ?? makeStore(dependencies?.discovery),
+  );
   const [auth] = useState(() =>
     createAuthController(store, dependencies?.auth),
   );
