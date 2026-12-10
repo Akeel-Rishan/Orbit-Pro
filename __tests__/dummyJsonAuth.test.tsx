@@ -5,12 +5,14 @@ import {
   academicDevelopment,
 } from '../src/config/academic';
 import { unprovisionedSessionStore } from '../src/features/auth';
+import { discoveryApi } from '../src/features/discovery';
 import { createDummyJsonAuth } from '../src/infrastructure/auth/dummyJson';
 import {
   fixtureLogin,
   fixtureRecord,
   testStorage,
 } from '../tests/fixtures/auth-session';
+import { makeFeedStore } from '../tests/fixtures/discovery-store';
 import identity from '../tests/fixtures/providers/dummyjson/current-user-success.json';
 import invalid from '../tests/fixtures/providers/dummyjson/invalid-login.json';
 import login from '../tests/fixtures/providers/dummyjson/login-success.json';
@@ -25,7 +27,12 @@ jest.mock('@react-native-vector-icons/feather/static', () => ({
 }));
 
 jest.setTimeout(30_000);
-afterEach(() => jest.useRealTimers());
+const stores: ReturnType<typeof makeFeedStore>[] = [];
+afterEach(() => {
+  for (const store of stores.splice(0))
+    store.dispatch(discoveryApi.util.resetApiState());
+  jest.useRealTimers();
+});
 
 function json(value: unknown, status = 200, headers?: Record<string, string>) {
   return new Response(JSON.stringify(value), { status, headers });
@@ -35,7 +42,9 @@ async function openApp(send: typeof fetch, storage = testStorage()) {
   const Root = createAcademicRoot(academicDevelopment, {
     auth: { provider: createDummyJsonAuth(academicAuthOrigin, send), storage },
   });
-  await render(<Root orbitBuild={academicDevelopment} />);
+  const store = makeFeedStore();
+  stores.push(store);
+  await render(<Root orbitBuild={academicDevelopment} initialStore={store} />);
   expect(await screen.findByRole('header', { name: 'Login' })).toBeVisible();
 }
 
@@ -102,7 +111,9 @@ test('login sends only username and password, then verifies the bearer identity 
     },
     expect.any(Function),
   );
-  expect(await screen.findByLabelText('Search articles')).toBeVisible();
+  expect(
+    await screen.findByRole('header', { name: 'Discoveries' }),
+  ).toBeVisible();
   await fireEvent.press(screen.getByRole('button', { name: 'Profile' }));
   expect(
     await screen.findByRole('header', { name: 'Astra Fixture' }),
@@ -154,7 +165,9 @@ test('identity network error and mismatched subject leave Login available withou
   expect(commit).not.toHaveBeenCalled();
   expect(screen.queryByLabelText('Favourites')).toBeNull();
   await signIn();
-  expect(await screen.findByLabelText('Search articles')).toBeVisible();
+  expect(
+    await screen.findByRole('header', { name: 'Discoveries' }),
+  ).toBeVisible();
   expect(commit).toHaveBeenCalledTimes(1);
   expect(send).toHaveBeenCalledTimes(6);
 });

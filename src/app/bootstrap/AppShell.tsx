@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { AppState, StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import type { AuthController } from '../../features/auth';
+import type { DiscoveryScope } from '../../features/discovery';
 import { RootNavigator } from '../../navigation/RootNavigator';
 import { useTheme } from '../../theme/useTheme';
 import { useAppDispatch } from '../hooks';
@@ -11,9 +12,11 @@ import type { AcademicNavigationFixtures } from './authConfiguration';
 export function AppShell({
   auth,
   fixtures,
+  discovery,
 }: {
   auth: AuthController;
   fixtures?: AcademicNavigationFixtures;
+  discovery?: DiscoveryScope;
 }) {
   const { statusBarStyle } = useTheme();
   const dispatch = useAppDispatch();
@@ -34,7 +37,7 @@ export function AppShell({
   return (
     <SafeAreaProvider>
       <StatusBar barStyle={statusBarStyle} />
-      <RootNavigator auth={auth} fixtures={fixtures} />
+      <RootNavigator auth={auth} fixtures={fixtures} discovery={discovery} />
     </SafeAreaProvider>
   );
 }

@@ -9,9 +9,15 @@ import {
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import { createContext, useContext } from 'react';
+import type { DiscoveryScope } from '../features/discovery';
 import { FeatherIcon } from '../theme/FeatherIcon';
 import { AppButton, IconButton } from '../theme/ui/Actions';
-import { DetailsRoute, FavouritesRoute, HomeRoute } from './ArticleRoutes';
+import {
+  DetailsRoute,
+  FavouritesRoute,
+  FixtureHomeRoute,
+} from './ArticleRoutes';
+import { HomeRoute } from './HomeRoute';
 import { RouteFrame, RouteTitle } from './RouteFrame';
 import type { NavigationContent } from './content';
 import type {
@@ -28,7 +34,11 @@ const Home = createNativeStackNavigator<HomeParams>();
 const Favourites = createNativeStackNavigator<FavouritesParams>();
 const Settings = createNativeStackNavigator<SettingsParams>();
 
-type TabShellProps = { content: NavigationContent };
+type TabShellProps = {
+  content: NavigationContent;
+  discovery?: DiscoveryScope;
+  fixtureHome?: boolean;
+};
 const ProfileAction = createContext<(() => void) | undefined>(undefined);
 
 function ProfileHeaderAction() {
@@ -86,17 +96,24 @@ function subscribeToReturn(navigation: {
     });
 }
 
-function HomeStack({ content }: TabShellProps) {
+function HomeStack({ content, discovery, fixtureHome }: TabShellProps) {
   return (
     <Home.Navigator screenOptions={articleStackOptions}>
       <Home.Screen name="Home">
-        {({ navigation }: NativeStackScreenProps<HomeParams, 'Home'>) => (
-          <HomeRoute
-            articles={content.articles}
-            open={articleId => navigation.push('Details', { articleId })}
-            onReturn={subscribeToReturn(navigation)}
-          />
-        )}
+        {({ navigation }: NativeStackScreenProps<HomeParams, 'Home'>) => {
+          const open = (articleId: HomeParams['Details']['articleId']) =>
+            navigation.push('Details', { articleId });
+          const onReturn = subscribeToReturn(navigation);
+          return fixtureHome ? (
+            <FixtureHomeRoute
+              articles={content.articles}
+              open={open}
+              onReturn={onReturn}
+            />
+          ) : (
+            <HomeRoute scope={discovery} open={open} onReturn={onReturn} />
+          );
+        }}
       </Home.Screen>
       <Home.Screen name="Details" options={backOptions}>
         {({ route }) => (
@@ -135,7 +152,7 @@ function FavouritesStack({ content }: TabShellProps) {
   );
 }
 
-function PrivateTabs({ content }: TabShellProps) {
+function PrivateTabs({ content, discovery, fixtureHome }: TabShellProps) {
   return (
     <Tabs.Navigator
       initialRouteName="HomeTab"
@@ -143,7 +160,13 @@ function PrivateTabs({ content }: TabShellProps) {
       screenOptions={{ headerShown: false }}
     >
       <Tabs.Screen name="HomeTab" options={homeTabOptions}>
-        {() => <HomeStack content={content} />}
+        {() => (
+          <HomeStack
+            content={content}
+            discovery={discovery}
+            fixtureHome={fixtureHome}
+          />
+        )}
       </Tabs.Screen>
       <Tabs.Screen name="FavouritesTab" options={favouritesTabOptions}>
         {() => <FavouritesStack content={content} />}
@@ -156,10 +179,14 @@ export function PrivateNavigator({
   content,
   name,
   signOut,
+  discovery,
+  fixtureHome,
 }: {
   content: NavigationContent;
   name: string;
   signOut: () => Promise<void>;
+  discovery?: DiscoveryScope;
+  fixtureHome?: boolean;
 }) {
   return (
     <Private.Navigator screenOptions={{ headerShown: false }}>
@@ -168,7 +195,11 @@ export function PrivateNavigator({
           <ProfileAction.Provider
             value={() => navigation.navigate('Settings', { screen: 'Profile' })}
           >
-            <PrivateTabs content={content} />
+            <PrivateTabs
+              content={content}
+              discovery={discovery}
+              fixtureHome={fixtureHome}
+            />
           </ProfileAction.Provider>
         )}
       </Private.Screen>

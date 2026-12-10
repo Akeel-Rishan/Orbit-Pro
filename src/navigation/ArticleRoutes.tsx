@@ -79,7 +79,7 @@ function ArticleLinks({ items, open, onReturn }: ArticleLinksProps) {
   );
 }
 
-export function HomeRoute({
+export function FixtureHomeRoute({
   articles,
   ...links
 }: Omit<ArticleLinksProps, 'items'> & {

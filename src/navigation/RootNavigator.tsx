@@ -7,6 +7,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { AcademicNavigationFixtures } from '../app/bootstrap/authConfiguration';
 import { useAppSelector } from '../app/hooks';
 import { authFailureMessage, type AuthController } from '../features/auth';
+import type { DiscoveryScope } from '../features/discovery';
 import { FeatherIcon } from '../theme/FeatherIcon';
 import { useTheme } from '../theme/useTheme';
 import { AppButton } from '../theme/ui/Actions';
@@ -24,9 +25,11 @@ const emptyContent: NavigationContent = { articles: [], saved: [] };
 export function RootNavigator({
   auth,
   fixtures,
+  discovery,
 }: {
   auth: AuthController;
   fixtures?: AcademicNavigationFixtures;
+  discovery?: DiscoveryScope;
 }) {
   const session = useAppSelector(state => state.auth.session);
   const generation = useAppSelector(state => state.auth.generation);
@@ -139,6 +142,8 @@ export function RootNavigator({
                   emptyContent
                 }
                 name={session.identity.name}
+                discovery={discovery}
+                fixtureHome={Boolean(fixtures?.contentFor)}
                 signOut={() => auth.signOut(generation)}
               />
             )}

@@ -18,10 +18,16 @@ export default function App({ initialStore, dependencies }: AppProps) {
     createAuthController(store, dependencies?.auth),
   );
   const [fixtures] = useState(() => dependencies?.fixtures);
+  const [discovery] = useState(() => {
+    const config = dependencies?.discovery;
+    return (
+      config && { provider: config.provider, environment: config.environment }
+    );
+  });
 
   return (
     <Provider store={store}>
-      <AppShell auth={auth} fixtures={fixtures} />
+      <AppShell auth={auth} fixtures={fixtures} discovery={discovery} />
     </Provider>
   );
 }

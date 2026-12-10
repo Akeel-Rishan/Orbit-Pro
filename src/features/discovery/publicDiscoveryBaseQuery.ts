@@ -50,12 +50,19 @@ function httpFailure(response: Response): AppFailure {
     case 408:
       return { kind: 'timeout', retryable: true };
     case 429:
-    case 503:
+    case 503: {
+      const delay = retryAfterMs(response.headers.get('Retry-After'));
       return {
         kind: response.status === 429 ? 'rateLimited' : 'upstream',
         retryable: true,
-        retryAfterMs: retryAfterMs(response.headers.get('Retry-After')),
+        ...(delay === undefined
+          ? {}
+          : {
+              retryAfterMs: delay,
+              retryAt: Math.min(Date.now() + delay, Number.MAX_SAFE_INTEGER),
+            }),
       };
+    }
     case 500:
     case 502:
     case 504:

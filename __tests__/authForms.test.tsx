@@ -2,12 +2,14 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { createAcademicRoot } from '../src/app/composition/academic';
 import { academicDevelopment } from '../src/config/academic';
+import { discoveryApi } from '../src/features/discovery';
 import type { AuthProvider } from '../src/features/auth/contracts';
 import {
   fixtureRecord,
   testProvider,
   testStorage,
 } from '../tests/fixtures/auth-session';
+import { makeFeedStore } from '../tests/fixtures/discovery-store';
 
 jest.mock(
   'react-native-safe-area-context',
@@ -18,13 +20,20 @@ jest.mock('@react-native-vector-icons/feather/static', () => ({
 }));
 
 jest.setTimeout(30_000);
-afterEach(() => jest.restoreAllMocks());
+const stores: ReturnType<typeof makeFeedStore>[] = [];
+afterEach(() => {
+  for (const store of stores.splice(0))
+    store.dispatch(discoveryApi.util.resetApiState());
+  jest.restoreAllMocks();
+});
 
 async function openApp(provider: AuthProvider) {
   const Root = createAcademicRoot(academicDevelopment, {
     auth: { provider, storage: testStorage() },
   });
-  await render(<Root orbitBuild={academicDevelopment} />);
+  const store = makeFeedStore();
+  stores.push(store);
+  await render(<Root orbitBuild={academicDevelopment} initialStore={store} />);
   expect(await screen.findByRole('header', { name: 'Login' })).toBeVisible();
 }
 
@@ -113,7 +122,9 @@ test('Login masks the password, deduplicates keyboard and button submission, and
   ).toBeVisible();
   expect(field('Password').props.value).toBe(password);
   await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
-  expect(await screen.findByLabelText('Search articles')).toBeVisible();
+  expect(
+    await screen.findByRole('header', { name: 'Discoveries' }),
+  ).toBeVisible();
   expect(login).toHaveBeenCalledTimes(2);
   expect(login).toHaveBeenLastCalledWith(
     { username: 'Demo.User', password },

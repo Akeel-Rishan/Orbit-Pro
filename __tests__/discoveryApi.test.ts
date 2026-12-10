@@ -356,6 +356,7 @@ test.each(['3', 'Thu, 01 Jan 1970 00:00:13 GMT'])(
 );
 
 test('an excessive Retry-After surfaces the delay and makes no automatic replay', async () => {
+  const receivedAt = Date.now();
   const send = jest
     .fn()
     .mockResolvedValue(json({}, 429, { 'Retry-After': '6' }));
@@ -365,6 +366,7 @@ test('an excessive Retry-After surfaces the delay and makes no automatic replay'
     kind: 'rateLimited',
     retryable: true,
     retryAfterMs: 6_000,
+    retryAt: receivedAt + 6_000,
   });
   await jest.advanceTimersByTimeAsync(60_000);
   expect(send).toHaveBeenCalledTimes(1);
