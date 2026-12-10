@@ -14,5 +14,5 @@ export type AppFailure = {
     | 'unknown';
   retryable: boolean;
   retryAfterMs?: number;
-  reason?: 'json' | 'shape' | 'redirect';
+  reason?: 'json' | 'shape' | 'redirect' | 'continuation';
 };

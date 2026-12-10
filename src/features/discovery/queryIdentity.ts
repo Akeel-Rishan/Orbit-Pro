@@ -1,15 +1,12 @@
 import type { AcademicBuild } from '../../config/build';
+import type { ArticleQuery } from './contracts';
 
 export type DiscoveryScope = {
   provider: 'snapi';
   environment: AcademicBuild['environment'];
 };
 
-export type DiscoverySearch = {
-  scope: DiscoveryScope;
-  search: string;
-  publisher?: string;
-};
+export type DiscoverySearch = ArticleQuery & { scope: DiscoveryScope };
 
 export function normalizeDiscoverySearch(query: DiscoverySearch) {
   if (
