@@ -5,7 +5,7 @@ import {
   useNavigationContainerRef,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { useEffect, useMemo } from 'react';
+import { useContext, useEffect, useMemo } from 'react';
 import type { AcademicNavigationFixtures } from '../app/bootstrap/authConfiguration';
 import { useAppSelector } from '../app/hooks';
 import { authFailureMessage, type AuthController } from '../features/auth';
@@ -16,6 +16,7 @@ import { AppButton } from '../theme/ui/Actions';
 import { ErrorState, LoadingState } from '../theme/ui/StatusViews';
 import { AuthNavigator } from './AuthNavigator';
 import { BrowserReturnContext, type BrowserReturn } from './browserReturn';
+import { DiscoveryConnection } from './discoveryRecovery';
 import { PrivateNavigator } from './PrivateNavigator';
 import { RouteFrame, RouteTitle } from './RouteFrame';
 import type { NavigationContent } from './content';
@@ -36,6 +37,7 @@ export function RootNavigator({
 }) {
   const session = useAppSelector(state => state.auth.session);
   const generation = useAppSelector(state => state.auth.generation);
+  const { offlineSince } = useContext(DiscoveryConnection);
   const navigation = useNavigationContainerRef<RootParams>();
   const reading = useMemo<{
     generation: number;
@@ -145,6 +147,12 @@ export function RootNavigator({
           <Root.Screen name="SessionRecovery">
             {() => {
               const clearing = session.operation === 'clear';
+              const offlineRestore =
+                !clearing &&
+                offlineSince !== undefined &&
+                (session.failure.code === 'network' ||
+                  session.failure.code === 'timeout' ||
+                  session.failure.code === 'offline');
               return (
                 <RouteFrame fullScreen>
                   <ErrorState
@@ -153,10 +161,11 @@ export function RootNavigator({
                         ? 'Couldn’t finish signing out'
                         : 'Couldn’t verify your session'
                     }
-                    description={authFailureMessage(
-                      session.failure,
-                      session.operation,
-                    )}
+                    description={
+                      offlineRestore
+                        ? 'Reconnect and retry to verify your session.'
+                        : authFailureMessage(session.failure, session.operation)
+                    }
                     retry={{
                       label: clearing ? 'Retry sign-out' : 'Retry',
                       disabled: waiting,

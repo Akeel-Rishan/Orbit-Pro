@@ -35,8 +35,8 @@ import { useTheme } from '../theme/useTheme';
 import { FeedArticleCard } from './FeedArticleCard';
 import { FavouriteControl, FavouriteLibraryStatus } from './FavouriteControls';
 import { BrowserReturnContext } from './browserReturn';
+import { lastUpdated, useDiscoveryRecovery } from './discoveryRecovery';
 import { RouteText } from './RouteFrame';
-import { useRetryDeadline } from './useRetryWait';
 
 const keywordDelayMs = 500;
 
@@ -73,7 +73,12 @@ export function HomeRoute({
   );
   const publishers = catalogue.currentData;
   const catalogueFailure = normalizeDiscoveryError(catalogue.error);
-  const catalogueWaiting = useRetryDeadline(catalogueFailure?.retryAt);
+  const { waiting: catalogueWaiting, refresh: retryPublishers } =
+    useDiscoveryRecovery(
+      catalogue,
+      focused && Boolean(catalogueFailure),
+      catalogueFailure?.retryAt,
+    );
   const publisher =
     selectedPublisher && publishers?.includes(selectedPublisher)
       ? selectedPublisher
@@ -90,7 +95,12 @@ export function HomeRoute({
   // error and fulfilledTimeStamp are scoped to the active cache entry.
   const data = request.currentData;
   const failure = normalizeDiscoveryError(request.error);
-  const waiting = useRetryDeadline(failure?.retryAt);
+  const {
+    offline,
+    waiting,
+    refresh: refreshFirstPage,
+  } = useDiscoveryRecovery(request, focused, failure?.retryAt);
+  const freshness = lastUpdated(request.fulfilledTimeStamp);
   const refreshing = request.isFetching && data !== undefined;
   const constrained = Boolean(search || publisher);
   const hasDraft = Boolean(input || search);
@@ -137,33 +147,12 @@ export function HomeRoute({
     [onReturn],
   );
 
-  async function refreshFirstPage() {
-    if (
-      request.isUninitialized ||
-      request.isFetching ||
-      Date.now() < (failure?.retryAt ?? 0)
-    ) {
-      return;
-    }
-    await request.refetch();
-  }
-
   function updateInput(value: string) {
     setInput(value);
     if (!value.trim()) {
       clearTimeout(timer.current);
       setSearch('');
     }
-  }
-
-  async function retryPublishers() {
-    if (
-      catalogue.isUninitialized ||
-      catalogue.isFetching ||
-      Date.now() < (catalogueFailure?.retryAt ?? 0)
-    )
-      return;
-    await catalogue.refetch();
   }
 
   function status() {
@@ -174,21 +163,52 @@ export function HomeRoute({
           description="The news service is unavailable in this build."
         />
       );
-    if (request.isFetching || request.isUninitialized) {
-      if (searching) return null;
+    if (offline) {
+      const description = data
+        ? [
+            items.length
+              ? 'Showing the last successful results for this view.'
+              : 'The last successful request returned no articles.',
+            freshness,
+          ]
+            .join(' ')
+            .trim()
+        : 'Reconnect and retry to load articles for this view.';
       return (
-        <LoadingState
-          message={refreshing ? 'Refreshing articles…' : 'Loading articles…'}
+        <ErrorState
+          title={
+            data
+              ? 'You’re offline'
+              : constrained
+              ? 'Search unavailable offline'
+              : 'Articles unavailable offline'
+          }
+          description={
+            waiting
+              ? `${description} Please wait before trying again.`
+              : description
+          }
+          retry={{
+            label: 'Retry',
+            busy: request.isFetching,
+            disabled: request.isUninitialized || waiting,
+            onPress: refreshFirstPage,
+          }}
         />
       );
     }
+    if (request.isFetching || request.isUninitialized) {
+      if (searching) return null;
+      return (
+        <>
+          <LoadingState
+            message={refreshing ? 'Refreshing articles…' : 'Loading articles…'}
+          />
+          {refreshing && freshness && <RouteText>{freshness}</RouteText>}
+        </>
+      );
+    }
     if (failure && failure.kind !== 'cancelled') {
-      const freshness =
-        items.length && request.fulfilledTimeStamp
-          ? `Last updated ${new Date(
-              request.fulfilledTimeStamp,
-            ).toLocaleString()}.`
-          : undefined;
       const description = [
         items.length ? 'Showing the last successful results.' : undefined,
         freshness,
@@ -351,7 +371,9 @@ export function HomeRoute({
               Spaceflight News API / The Space Devs
             </Text>
             <FavouriteLibraryStatus />
-            {searching && <LoadingState message="Searching…" />}
+            {searching && (!offline || pendingSearch) && (
+              <LoadingState message="Searching…" />
+            )}
             {pendingSearch && items.length > 0 && (
               <RouteText>{`Previous results${queryDescription}`}</RouteText>
             )}

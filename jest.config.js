@@ -1,6 +1,8 @@
 module.exports = {
   preset: '@react-native/jest-preset',
   moduleNameMapper: {
+    '^@react-native-community/netinfo$':
+      '@react-native-community/netinfo/jest/netinfo-mock.js',
     '^@react-native-async-storage/async-storage$':
       '@react-native-async-storage/async-storage/jest',
   },

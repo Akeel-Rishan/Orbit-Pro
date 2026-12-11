@@ -8,6 +8,7 @@ import {
   type NativeStackNavigationOptions,
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
+import { useIsFocused } from '@react-navigation/native';
 import type { ComponentProps } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { DiscoveryScope } from '../features/discovery';
@@ -27,6 +28,11 @@ import type { FavouritesParams, HomeParams, TabParams } from './routes';
 const Tabs = createBottomTabNavigator<TabParams>();
 const Home = createNativeStackNavigator<HomeParams>();
 const Favourites = createNativeStackNavigator<FavouritesParams>();
+
+function FocusedDetails(props: ComponentProps<typeof DetailsRoute>) {
+  const focused = useIsFocused();
+  return <DetailsRoute {...props} focused={focused} />;
+}
 
 const stackHeader: NativeStackNavigationOptions = {
   headerShadowVisible: false,
@@ -138,7 +144,7 @@ function HomeStack({ content, discovery, fixtureHome }: TabShellProps) {
       </Home.Screen>
       <Home.Screen name="Details" options={backOptions}>
         {({ route }) => (
-          <DetailsRoute params={route.params} scope={discovery} />
+          <FocusedDetails params={route.params} scope={discovery} />
         )}
       </Home.Screen>
     </Home.Navigator>
@@ -170,7 +176,7 @@ function FavouritesStack({ content, discovery, fixtureHome }: TabShellProps) {
       </Favourites.Screen>
       <Favourites.Screen name="Details" options={backOptions}>
         {({ route }) => (
-          <DetailsRoute params={route.params} scope={discovery} />
+          <FocusedDetails params={route.params} scope={discovery} />
         )}
       </Favourites.Screen>
     </Favourites.Navigator>

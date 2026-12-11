@@ -10,7 +10,10 @@ import { createAcademicRoot } from '../src/app/composition/academic';
 import { academicDevelopment } from '../src/config/academic';
 import { storageIdentifiers } from '../src/config/build';
 import { publicContentBaseUrl } from '../src/config/publicEndpoints';
-import type { ProtectedSession } from '../src/features/auth/contracts';
+import type {
+  AuthProvider,
+  ProtectedSession,
+} from '../src/features/auth/contracts';
 import { discoveryApi } from '../src/features/discovery';
 import { favouriteKey } from '../src/features/favourites';
 import {
@@ -21,6 +24,7 @@ import {
   testStorage,
 } from '../tests/fixtures/auth-session';
 import { makeFeedStore } from '../tests/fixtures/discovery-store';
+import { mockConnectivity } from '../tests/fixtures/connectivity';
 import story from '../tests/fixtures/providers/spaceflight-news/article-detail.json';
 import other from '../tests/fixtures/providers/spaceflight-news/article-optional-fields.json';
 import publisherCatalogue from '../tests/fixtures/providers/spaceflight-news/info.json';
@@ -76,15 +80,19 @@ function fixture() {
       records.set(key, value);
     }),
   };
-  const verifyIdentity = jest.fn(async (record: ProtectedSession) => ({
-    ok: true as const,
-    value: {
-      identity:
-        record.expectedSubject === secondSubject
-          ? { subject: secondSubject, name: 'Other verified reader' }
-          : fixtureIdentity,
-    },
-  }));
+  const verifyIdentity = jest.fn(
+    async (
+      record: ProtectedSession,
+    ): ReturnType<AuthProvider['verifyIdentity']> => ({
+      ok: true,
+      value: {
+        identity:
+          record.expectedSubject === secondSubject
+            ? { subject: secondSubject, name: 'Other verified reader' }
+            : fixtureIdentity,
+      },
+    }),
+  );
   const server = jest.fn(async (input: RequestInfo | URL) =>
     json(String(input) === detailUrl ? story : feed),
   );
@@ -400,4 +408,129 @@ test('unreadable storage offers same-scope Retry and confirmed empty offers Expl
   await press('Explore articles');
   expect(screen.getByLabelText('Home')).toBeSelected();
   expect(await screen.findByText('Discoveries')).toBeVisible();
+});
+
+test('offline saved Details stays removable and reconnect refreshes that article only', async () => {
+  const connection = mockConnectivity();
+  try {
+    const app = fixture();
+    app.records.set(keyA, saved(x));
+    let online = true;
+    app.server.mockImplementation(async input => {
+      if (String(input) !== detailUrl) return json(feed);
+      if (!online) throw new TypeError('Fixture offline');
+      return json(story);
+    });
+    await app.launch();
+    await screen.findByText(story.title);
+    online = false;
+    await act(() => connection.setOnline(false));
+    await tab('Favourites');
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    await fireEvent.press(rows()[0]);
+    expect(
+      await screen.findByText('Article unavailable offline'),
+    ).toBeVisible();
+    expect(screen.queryByText('Article unavailable')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Remove from favourites' }),
+    ).toBeEnabled();
+    await press('Back');
+    expect(rows()).toHaveLength(1);
+    await fireEvent.press(rows()[0]);
+    await waitFor(
+      () => expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled(),
+      { timeout: 4000 },
+    );
+    expect(app.records.get(keyA)).toBe(saved(x));
+    const beforeReconnect = app.server.mock.calls.length;
+    online = true;
+    await act(() => {
+      connection.setOnline(true);
+      connection.setOnline(true);
+    });
+    expect(
+      await screen.findByRole('header', { name: story.title }),
+    ).toBeVisible();
+    expect(
+      app.server.mock.calls
+        .slice(beforeReconnect)
+        .map(([input]) => String(input)),
+    ).toEqual([detailUrl]);
+    await press('Back');
+    expect(rows()).toHaveLength(1);
+    expect(screen.queryByText('Article unavailable')).toBeNull();
+    expect(app.storage.setItem).not.toHaveBeenCalled();
+  } finally {
+    connection.restore();
+  }
+});
+
+test('an old reconnect result cannot repopulate discovery or the library after switching accounts', async () => {
+  const connection = mockConnectivity();
+  try {
+    const app = fixture();
+    app.records.set(keyA, saved(x));
+    app.records.set(keyB, saved(y));
+    const reconnect = deferred<Response>();
+    const newStory = { ...other, title: 'Second account current feed' };
+    app.server
+      .mockResolvedValueOnce(json(feed))
+      .mockReturnValueOnce(reconnect.promise)
+      .mockResolvedValueOnce(json({ ...feed, results: [newStory], count: 1 }));
+    const store = await app.launch();
+    await screen.findByText(story.title);
+    await act(() => connection.setOnline(false));
+    await act(() => connection.setOnline(true));
+    expect(app.server).toHaveBeenCalledTimes(2);
+    await signOut();
+    await signIn('second-user');
+    expect(
+      await screen.findByText('Signed in as Other verified reader'),
+    ).toBeVisible();
+    expect(await screen.findByText(newStory.title)).toBeVisible();
+    await act(() => reconnect.resolve(json(feed)));
+    expect(screen.queryByText(story.title)).toBeNull();
+    expect(screen.getByText(newStory.title)).toBeVisible();
+    await tab('Favourites');
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(
+      store.getState().favourites.entries.map(entry => entry.articleId),
+    ).toEqual([y]);
+    expect(app.records.get(keyA)).toBe(saved(x));
+    expect(app.records.get(keyB)).toBe(saved(y));
+  } finally {
+    connection.restore();
+  }
+});
+
+test('an offline cold launch waits for online identity verification before querying or reading saved IDs', async () => {
+  const connection = mockConnectivity();
+  try {
+    const app = fixture();
+    app.records.set(keyA, saved(x));
+    app.verifyIdentity.mockResolvedValueOnce({
+      ok: false,
+      failure: { code: 'network' },
+    });
+    await app.launch();
+    await act(() => connection.setOnline(false));
+    expect(
+      await screen.findByText('Reconnect and retry to verify your session.'),
+    ).toBeVisible();
+    expect(screen.queryByLabelText('Favourites')).toBeNull();
+    expect(app.storage.getItem).not.toHaveBeenCalled();
+    expect(app.server).not.toHaveBeenCalled();
+
+    await act(() => connection.setOnline(true));
+    expect(app.verifyIdentity).toHaveBeenCalledTimes(1);
+    await press('Retry');
+    await tab('Favourites');
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(app.verifyIdentity).toHaveBeenCalledTimes(2);
+    expect(app.storage.getItem).toHaveBeenCalledWith(keyA);
+    expect(app.records.get(keyA)).toBe(saved(x));
+  } finally {
+    connection.restore();
+  }
 });

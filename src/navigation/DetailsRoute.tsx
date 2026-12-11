@@ -15,17 +15,19 @@ import { ErrorState, LoadingState } from '../theme/ui/StatusViews';
 import { useTheme } from '../theme/useTheme';
 import { ArticleVisual, articleByline } from './ArticleVisual';
 import { BrowserReturnContext } from './browserReturn';
+import { lastUpdated, useDiscoveryRecovery } from './discoveryRecovery';
 import { FavouriteControl, FavouriteLibraryStatus } from './FavouriteControls';
 import { RouteFrame, RouteNotice, RouteText, RouteTitle } from './RouteFrame';
 import { parseDetailsParams } from './routes';
-import { useRetryDeadline } from './useRetryWait';
 
 export function DetailsRoute({
   params,
   scope,
+  focused = false,
 }: {
   params: unknown;
   scope?: DiscoveryScope;
+  focused?: boolean;
 }) {
   const id = parseDetailsParams(params);
   if (!id || !scope)
@@ -41,15 +43,17 @@ export function DetailsRoute({
         />
       </RouteFrame>
     );
-  return <ArticleDetails key={id} id={id} scope={scope} />;
+  return <ArticleDetails key={id} id={id} scope={scope} focused={focused} />;
 }
 
 function ArticleDetails({
   id,
   scope,
+  focused,
 }: {
   id: ContentId;
   scope: DiscoveryScope;
+  focused: boolean;
 }) {
   const saved = useAppSelector(state => selectSaved(state.favourites, id));
   const request = discoveryApi.endpoints.articleDetail.useQuery(
@@ -57,7 +61,11 @@ function ArticleDetails({
     { refetchOnMountOrArgChange: true },
   );
   const failure = normalizeDiscoveryError(request.error);
-  const waiting = useRetryDeadline(failure?.retryAt);
+  const { offline, waiting, refresh } = useDiscoveryRecovery(
+    request,
+    focused,
+    failure?.retryAt,
+  );
   const missing = failure?.kind === 'notFound';
   const article = missing ? undefined : request.currentData;
   const { colors } = useTheme();
@@ -71,19 +79,18 @@ function ArticleDetails({
   const [openFailed, setOpenFailed] = useState(false);
   const url = safeArticleUrl(article?.sourceUrl);
   const transportFailed = failure?.kind === 'transport';
+  const sourceOffline = offline || transportFailed;
   const byline = articleByline(article?.publisher, article?.publishedAt);
-  const cached = article && (request.isFetching || request.isError);
+  const cached = article && (offline || request.isFetching || request.isError);
+  const freshness = lastUpdated(request.fulfilledTimeStamp);
   const retry = {
     label: 'Retry',
     disabled: waiting,
-    onPress: async () => {
-      if (!request.isFetching && Date.now() >= (failure?.retryAt ?? 0))
-        await request.refetch();
-    },
+    onPress: refresh,
   };
 
   async function openSource() {
-    if (!url || transportFailed) return;
+    if (!url || sourceOffline) return;
     const forget = browserReturn?.remember(id, offset.current);
     setOpenFailed(false);
     try {
@@ -114,7 +121,19 @@ function ArticleDetails({
         },
       }}
     >
-      {request.isFetching ? (
+      {offline && !missing ? (
+        <ErrorState
+          title={article ? 'You’re offline' : 'Article unavailable offline'}
+          description={
+            waiting
+              ? 'Please wait before retrying this article.'
+              : article
+              ? 'Showing the last successful copy of this article.'
+              : 'This article needs a connection. Reconnect and retry, or go back.'
+          }
+          retry={{ ...retry, busy: request.isFetching }}
+        />
+      ) : request.isFetching ? (
         <LoadingState
           message={article ? 'Refreshing article…' : 'Loading article…'}
         />
@@ -163,11 +182,7 @@ function ArticleDetails({
           </View>
           {cached && (
             <RouteText>
-              {request.fulfilledTimeStamp
-                ? `Cached article · Last updated ${new Date(
-                    request.fulfilledTimeStamp,
-                  ).toLocaleString()}`
-                : 'Cached article'}
+              {freshness ? `Cached article · ${freshness}` : 'Cached article'}
             </RouteText>
           )}
           <ArticleVisual article={article} standalone />
@@ -184,7 +199,7 @@ function ArticleDetails({
             label="Open original source in browser"
             icon="external-link"
             onPress={openSource}
-            disabled={!url || transportFailed}
+            disabled={!url || sourceOffline}
           />
           <FavouriteLibraryStatus />
           <FavouriteControl articleId={id} />
@@ -194,7 +209,7 @@ function ArticleDetails({
               address.
             </RouteText>
           )}
-          {url && transportFailed && (
+          {url && sourceOffline && (
             <RouteText>
               Reconnect and retry the article to open its source.
             </RouteText>

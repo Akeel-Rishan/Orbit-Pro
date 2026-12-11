@@ -22,6 +22,7 @@ import {
   testStorage,
 } from '../tests/fixtures/auth-session';
 import { makeFeedStore } from '../tests/fixtures/discovery-store';
+import { mockConnectivity } from '../tests/fixtures/connectivity';
 import optional from '../tests/fixtures/providers/spaceflight-news/article-optional-fields.json';
 import empty from '../tests/fixtures/providers/spaceflight-news/articles-empty.json';
 import page from '../tests/fixtures/providers/spaceflight-news/articles-page.json';
@@ -148,6 +149,113 @@ function keywordRequests(calls: ReadonlyArray<ReadonlyArray<unknown>>) {
     return url.pathname === '/v4/articles/' && search !== null ? [search] : [];
   });
 }
+
+test('AC-22 labels an exact in-memory match and treats an uncached offline publisher search as unavailable', async () => {
+  const connection = mockConnectivity();
+  try {
+    let online = true;
+    let retryProbe = false;
+    const send = jest.fn(async (input: RequestInfo | URL) => {
+      if (retryProbe) return json({}, 422);
+      if (!online) throw new TypeError('Fixture offline');
+      return json(listQuery(input).search === 'Mars' ? marsFeed : feed);
+    });
+    const store = await openApp(send);
+    await screen.findByText(story.title);
+    await typeSearch('Mars');
+    await tick(500);
+    await screen.findByText(marsResult.title);
+    const select = discoveryApi.endpoints.listArticles.select({
+      scope,
+      search: 'Mars',
+    });
+    const firstUpdate = select(store.getState()).fulfilledTimeStamp!;
+    await tick(100);
+    online = false;
+    await act(() => connection.setOnline(false));
+    expect(screen.getByText('You’re offline')).toBeVisible();
+    expect(screen.getByText(marsResult.title)).toBeVisible();
+    expect(
+      screen.getByText(
+        `Showing the last successful results for this view. Last updated ${new Date(
+          firstUpdate,
+        ).toLocaleString()}.`,
+      ),
+    ).toBeVisible();
+
+    await press(orbitDesk);
+    expect(await screen.findByText('Search unavailable offline')).toBeVisible();
+    expect(screen.queryByText(marsResult.title)).toBeNull();
+    expect(screen.queryByText('No discoveries found')).toBeNull();
+    await tick(2000);
+    expect(button('Retry')).toBeEnabled();
+    retryProbe = true;
+    await press('Retry');
+    expect(listQuery(send.mock.calls.at(-1)?.[0])).toEqual({
+      search: 'Mars',
+      publisher: orbitDesk,
+      offset: '0',
+    });
+
+    await press('All');
+    expect(await screen.findByText(marsResult.title)).toBeVisible();
+    expect(select(store.getState()).fulfilledTimeStamp).toBe(firstUpdate);
+    expect(screen.queryByText('Search unavailable offline')).toBeNull();
+  } finally {
+    connection.restore();
+  }
+});
+
+test('AC-29 reconnect refreshes the focused search once, preserving last success until Retry succeeds', async () => {
+  const connection = mockConnectivity();
+  try {
+    let respond!: (response: Response) => void;
+    const pending = new Promise<Response>(resolve => {
+      respond = resolve;
+    });
+    const send = jest
+      .fn()
+      .mockResolvedValueOnce(json(feed))
+      .mockResolvedValueOnce(json(marsFeed))
+      .mockReturnValueOnce(pending)
+      .mockResolvedValueOnce(json(providerPage('Recovered Mars results')));
+    const store = await openApp(send);
+    await screen.findByText(story.title);
+    await typeSearch('Mars');
+    await tick(500);
+    await screen.findByText(marsResult.title);
+    const select = discoveryApi.endpoints.listArticles.select({
+      scope,
+      search: 'Mars',
+    });
+    const firstUpdate = select(store.getState()).fulfilledTimeStamp!;
+    await tick(2000);
+    await act(() => connection.setOnline(false));
+    await act(() => {
+      connection.setOnline(true);
+      connection.setOnline(true);
+    });
+    await pullToRefresh(true);
+    expect(keywordRequests(send.mock.calls)).toEqual(['Mars', 'Mars']);
+    expect(screen.getByText(marsResult.title)).toBeVisible();
+    expect(
+      screen.getByText(
+        `Last updated ${new Date(firstUpdate).toLocaleString()}.`,
+      ),
+    ).toBeVisible();
+    await act(() => respond(json({}, 422)));
+    expect(await screen.findByText('Couldn’t refresh articles')).toBeVisible();
+    expect(select(store.getState()).fulfilledTimeStamp).toBe(firstUpdate);
+    await press('Retry');
+    expect(await screen.findByText('Recovered Mars results')).toBeVisible();
+    expect(select(store.getState()).fulfilledTimeStamp).toBeGreaterThan(
+      firstUpdate,
+    );
+    expect(keywordRequests(send.mock.calls)).toEqual(['Mars', 'Mars', 'Mars']);
+  } finally {
+    connection.restore();
+  }
+});
 
 beforeAll(() => jest.useFakeTimers());
 afterAll(() => jest.useRealTimers());
