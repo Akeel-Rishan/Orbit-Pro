@@ -80,6 +80,7 @@ export function AppInput({
         )}
         <TextInput
           {...inputProps}
+          disableFullscreenUI
           accessibilityLabel={error ? `${label}. Error: ${error}` : label}
           accessibilityState={{ disabled }}
           editable={!disabled}

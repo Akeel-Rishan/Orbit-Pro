@@ -19,6 +19,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { contentWidth, radius, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 
+export function KeyboardViewport({ children }: { children: ReactNode }) {
+  return Platform.OS === 'android' ? (
+    <AndroidKeyboardFrame>{children}</AndroidKeyboardFrame>
+  ) : (
+    children
+  );
+}
+
 function AndroidKeyboardFrame({ children }: { children: ReactNode }) {
   const frame = useRef<ComponentRef<typeof View>>(null);
   const [top, setTop] = useState(0);
@@ -84,17 +92,34 @@ export function RouteFrame({
       </ScrollView>
     </SafeAreaView>
   );
-  return formScrollRef && Platform.OS === 'android' ? (
-    <AndroidKeyboardFrame>{frame}</AndroidKeyboardFrame>
-  ) : (
-    frame
-  );
+  return formScrollRef ? <KeyboardViewport>{frame}</KeyboardViewport> : frame;
 }
 
-export function RouteTitle({ children }: { children: string }) {
+export function RouteTitle({
+  children,
+  requestFocus = false,
+}: {
+  children: string;
+  requestFocus?: boolean;
+}) {
   const { colors } = useTheme();
+  const heading = useRef<ComponentRef<typeof Text>>(null);
+  const focused = useRef(false);
+
+  function focusOnEntry() {
+    if (!requestFocus || focused.current) return;
+    focused.current = true;
+    AccessibilityInfo.isScreenReaderEnabled().then(enabled => {
+      if (enabled && heading.current)
+        AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
+    });
+  }
+
   return (
     <Text
+      ref={heading}
+      onLayout={requestFocus ? focusOnEntry : undefined}
+      accessible
       accessibilityRole="header"
       style={[styles.title, { color: colors.primaryText }]}
     >

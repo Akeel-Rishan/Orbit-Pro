@@ -35,9 +35,11 @@ export function FavouriteLibraryStatus() {
 
 export function FavouriteControl({
   articleId,
+  articleTitle,
   removeOnlyName,
 }: {
   articleId: ContentId;
+  articleTitle?: string;
   removeOnlyName?: string;
 }) {
   const controller = useContext(FavouritesContext);
@@ -81,6 +83,7 @@ export function FavouriteControl({
             ? `Remove ${removeOnlyName} from favourites`
             : undefined
         }
+        accessibilityHint={articleTitle}
         disabled={status !== 'ready'}
         busy={Boolean(removeOnlyName && pending)}
         onPress={() => actions?.setSaved(articleId, desired)}

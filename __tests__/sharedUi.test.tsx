@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
+import { RouteTitle } from '../src/navigation/RouteFrame';
 import { AppButton, FilterChip, IconButton } from '../src/theme/ui/Actions';
 import { AppInput } from '../src/theme/ui/AppInput';
 import {
@@ -36,6 +37,7 @@ test('keeps the field label visible and reads the current error on return', asyn
     }),
   ).toBeOnTheScreen();
   const input = screen.getByLabelText('Username. Error: Enter your username.');
+  expect(input).toHaveProp('disableFullscreenUI', true);
   expect(
     StyleSheet.flatten(input.props.style).minHeight,
   ).toBeGreaterThanOrEqual(48);
@@ -105,6 +107,31 @@ test('announces a meaningful loading change once and leaves usable content mount
     ['Refreshing articles…'],
     ['Loading your saved articles…'],
   ]);
+});
+
+test('focuses a destination heading once when its loading title changes', async () => {
+  jest
+    .spyOn(AccessibilityInfo, 'isScreenReaderEnabled')
+    .mockResolvedValue(true);
+  const focus = jest
+    .spyOn(AccessibilityInfo, 'sendAccessibilityEvent')
+    .mockImplementation(() => {});
+  const view = await render(
+    <RouteTitle requestFocus>Article details</RouteTitle>,
+  );
+  await fireEvent.layout(
+    screen.getByRole('header', { name: 'Article details' }),
+    { width: 240, height: 48 },
+  );
+  await view.rerender(
+    <RouteTitle requestFocus>Curiosity finds an ancient stream</RouteTitle>,
+  );
+  await fireEvent.layout(
+    screen.getByRole('header', { name: 'Curiosity finds an ancient stream' }),
+    { width: 240, height: 96 },
+  );
+  expect(focus).toHaveBeenCalledTimes(1);
+  expect(focus).toHaveBeenCalledWith(expect.anything(), 'focus');
 });
 
 test('uses different explanations and actions for an empty library and a search with no matches', async () => {

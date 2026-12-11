@@ -5,7 +5,12 @@ import {
   render,
   screen,
 } from '@testing-library/react-native';
-import { AppState, Linking, RefreshControl } from 'react-native';
+import {
+  AccessibilityInfo,
+  AppState,
+  Linking,
+  RefreshControl,
+} from 'react-native';
 import { createAcademicRoot } from '../src/app/composition/academic';
 import { academicDevelopment } from '../src/config/academic';
 import { publicContentBaseUrl } from '../src/config/publicEndpoints';
@@ -263,6 +268,7 @@ afterAll(() => jest.useRealTimers());
 afterEach(() => {
   for (const store of stores.splice(0))
     store.dispatch(discoveryApi.util.resetApiState());
+  jest.restoreAllMocks();
 });
 
 test('real Home renders the identity, ordered attributed cards and placeholders, then opens one ID-only Details route', async () => {
@@ -637,6 +643,10 @@ test('Retry-After disables manual retry until the actual provider deadline', asy
 });
 
 test('AC-17 sends only Mars at 800 ms and restores search and results after Details Back', async () => {
+  const announce = jest
+    .spyOn(AccessibilityInfo, 'announceForAccessibility')
+    .mockImplementation(() => {});
+  announce.mockClear();
   let finishSearch!: (response: Response) => void;
   const pending = new Promise<Response>(resolve => {
     finishSearch = resolve;
@@ -677,6 +687,9 @@ test('AC-17 sends only Mars at 800 ms and restores search and results after Deta
   expect(screen.getByText('Searching…')).toBeVisible();
   expect(screen.queryByText(story.title)).toBeNull();
   expect(screen.queryByText('Previous results')).toBeNull();
+  expect(
+    announce.mock.calls.filter(([message]) => message === 'Searching…'),
+  ).toHaveLength(1);
 
   await act(() => finishSearch(json(marsFeed)));
   await fireEvent.press(

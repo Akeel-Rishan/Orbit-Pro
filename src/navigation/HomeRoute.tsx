@@ -11,6 +11,7 @@ import {
 import {
   AccessibilityInfo,
   FlatList,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -36,7 +37,7 @@ import { FeedArticleCard } from './FeedArticleCard';
 import { FavouriteControl, FavouriteLibraryStatus } from './FavouriteControls';
 import { BrowserReturnContext } from './browserReturn';
 import { lastUpdated, useDiscoveryRecovery } from './discoveryRecovery';
-import { RouteText } from './RouteFrame';
+import { KeyboardViewport, RouteText } from './RouteFrame';
 
 const keywordDelayMs = 500;
 
@@ -106,6 +107,11 @@ export function HomeRoute({
   const hasDraft = Boolean(input || search);
   const searching =
     pendingSearch || (constrained && request.isFetching && !data);
+  const showSearching = searching && (!offline || pendingSearch);
+  useEffect(() => {
+    if (focused && pendingSearch)
+      AccessibilityInfo.announceForAccessibility('Searching…');
+  }, [focused, pendingSearch]);
   const queryDescription =
     (search ? ` for “${search}”` : '') +
     (publisher ? ` from ${publisher}` : '');
@@ -258,7 +264,7 @@ export function HomeRoute({
     return null;
   }
 
-  return (
+  const feed = (
     <SafeAreaView
       edges={['left', 'right']}
       style={[styles.frame, { backgroundColor: colors.background }]}
@@ -281,6 +287,7 @@ export function HomeRoute({
         contentContainerStyle={styles.content}
         data={items}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -371,8 +378,8 @@ export function HomeRoute({
               Spaceflight News API / The Space Devs
             </Text>
             <FavouriteLibraryStatus />
-            {searching && (!offline || pendingSearch) && (
-              <LoadingState message="Searching…" />
+            {showSearching && (
+              <LoadingState message="Searching…" announce={false} />
             )}
             {pendingSearch && items.length > 0 && (
               <RouteText>{`Previous results${queryDescription}`}</RouteText>
@@ -411,7 +418,9 @@ export function HomeRoute({
         renderItem={({ item }) => (
           <FeedArticleCard
             article={item}
-            favouriteAction={<FavouriteControl articleId={item.id} />}
+            favouriteAction={
+              <FavouriteControl articleId={item.id} articleTitle={item.title} />
+            }
             cardRef={view => {
               if (view) cards.current.set(item.id, view);
               else cards.current.delete(item.id);
@@ -433,6 +442,7 @@ export function HomeRoute({
       />
     </SafeAreaView>
   );
+  return <KeyboardViewport>{feed}</KeyboardViewport>;
 }
 
 function Separator() {

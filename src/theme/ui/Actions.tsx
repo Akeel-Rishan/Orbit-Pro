@@ -14,6 +14,7 @@ type ActionProps = {
 
 type AppButtonProps = ActionProps & {
   accessibilityLabel?: string;
+  accessibilityHint?: string;
   busyLabel?: string;
   tone?: 'primary' | 'secondary';
   icon?: ComponentProps<typeof FeatherIcon>['name'];
@@ -26,6 +27,7 @@ type FilterChipProps = ActionProps & { selected: boolean };
 
 type ActionViewProps = ActionProps & {
   accessibilityLabel?: string;
+  accessibilityHint?: string;
   variant: 'primary' | 'secondary' | 'icon' | 'chip';
   selected?: boolean;
   busyLabel?: string;
@@ -36,6 +38,7 @@ type ActionViewProps = ActionProps & {
 function ActionView({
   label,
   accessibilityLabel,
+  accessibilityHint,
   onPress,
   disabled,
   busy,
@@ -86,6 +89,7 @@ function ActionView({
       accessibilityLabel={
         pending && busyLabel ? busyLabel : accessibilityLabel ?? label
       }
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: blocked, busy: pending, selected }}
       disabled={blocked}
       onPress={activate}

@@ -121,6 +121,9 @@ function ArticleDetails({
         },
       }}
     >
+      <RouteTitle requestFocus={focused && resume?.articleId !== id}>
+        {article?.title ?? 'Article details'}
+      </RouteTitle>
       {offline && !missing ? (
         <ErrorState
           title={article ? 'You’re offline' : 'Article unavailable offline'}
@@ -175,7 +178,6 @@ function ArticleDetails({
                 {byline}
               </Text>
             ) : null}
-            <RouteTitle>{article.title}</RouteTitle>
             <Text style={[typography.caption, { color: colors.secondaryText }]}>
               Spaceflight News API / The Space Devs
             </Text>
@@ -202,7 +204,7 @@ function ArticleDetails({
             disabled={!url || sourceOffline}
           />
           <FavouriteLibraryStatus />
-          <FavouriteControl articleId={id} />
+          <FavouriteControl articleId={id} articleTitle={article.title} />
           {!url && (
             <RouteText>
               Source link unavailable. The publisher did not supply a valid web

@@ -181,7 +181,9 @@ export function AuthForm(props: AuthFormProps) {
     <RouteFrame fullScreen={!registering} formScrollRef={scroll}>
       {!registering && <SignInMasthead />}
       <View style={styles.intro}>
-        {!registering && <RouteTitle>Login</RouteTitle>}
+        {!registering && (
+          <RouteTitle requestFocus={Boolean(props.notice)}>Login</RouteTitle>
+        )}
         <RouteText>
           {registering
             ? 'Try a simulated registration. Use the demo account to sign in afterward.'

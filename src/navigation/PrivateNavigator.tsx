@@ -10,12 +10,14 @@ import {
 } from '@react-navigation/native-stack';
 import { useIsFocused } from '@react-navigation/native';
 import type { ComponentProps } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DiscoveryScope } from '../features/discovery';
 import { FeatherIcon } from '../theme/FeatherIcon';
 import { OrbitMark } from '../theme/OrbitMark';
 import { radius, spacing, typography } from '../theme/tokens';
 import { IconButton } from '../theme/ui/Actions';
+import { minimumTouchTarget } from '../theme/ui/controlMetrics';
 import { useTheme } from '../theme/useTheme';
 import { FixtureFavouritesRoute, FixtureHomeRoute } from './ArticleRoutes';
 import { DetailsRoute } from './DetailsRoute';
@@ -65,6 +67,31 @@ function TabGlyph({
     >
       <FeatherIcon name={name} color={focused ? 'onAccent' : 'secondaryText'} />
     </View>
+  );
+}
+
+function TabLabel({
+  color,
+  position,
+  children,
+}: {
+  color: string;
+  position: 'beside-icon' | 'below-icon';
+  children: string;
+}) {
+  return (
+    <Text
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        styles.tabLabel,
+        position === 'beside-icon' && styles.tabLabelBeside,
+        { color },
+      ]}
+    >
+      {children}
+    </Text>
   );
 }
 
@@ -194,6 +221,15 @@ export function PrivateNavigator({
   signOut: () => Promise<void>;
 }) {
   const { colors } = useTheme();
+  const { width, height, fontScale } = useWindowDimensions();
+  const { bottom } = useSafeAreaInsets();
+  const landscape = width > height;
+  const labelLines = !landscape && width < 420 && fontScale >= 1.35 ? 2 : 1;
+  const tabBarHeight = Math.max(
+    minimumTouchTarget + (landscape ? spacing.md : spacing.xl),
+    Math.ceil(typography.caption.lineHeight * fontScale * labelLines) +
+      (landscape ? spacing.md : 28 + spacing.ms),
+  );
   return (
     <Tabs.Navigator
       initialRouteName="HomeTab"
@@ -202,11 +238,14 @@ export function PrivateNavigator({
         headerShown: false,
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.secondaryText,
+        tabBarHideOnKeyboard: true,
+        tabBarLabelPosition: landscape ? 'beside-icon' : 'below-icon',
+        tabBarLabel: TabLabel,
         tabBarStyle: {
           backgroundColor: colors.background,
           borderTopColor: colors.divider,
+          height: tabBarHeight + bottom + StyleSheet.hairlineWidth,
         },
-        tabBarLabelStyle: typography.caption,
       }}
     >
       <Tabs.Screen name="HomeTab" options={homeTabOptions}>
@@ -243,4 +282,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  tabLabel: { ...typography.caption, flexShrink: 1, textAlign: 'center' },
+  tabLabelBeside: { marginStart: spacing.xs },
 });
