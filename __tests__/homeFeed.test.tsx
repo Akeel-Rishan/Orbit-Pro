@@ -262,12 +262,75 @@ test('AC-29 reconnect refreshes the focused search once, preserving last success
   }
 });
 
-beforeAll(() => jest.useFakeTimers());
-afterAll(() => jest.useRealTimers());
+test('reconnect respects a provider Retry-After and Retry later keeps the filtered first page', async () => {
+  const connection = mockConnectivity();
+  try {
+    let searches = 0;
+    const send = jest.fn(async (input: RequestInfo | URL) => {
+      const { search } = listQuery(input);
+      if (search !== 'Mars') return json(feed);
+      searches++;
+      if (searches === 1) return json(marsFeed);
+      if (searches === 2) return json({}, 429, { 'Retry-After': '8' });
+      return json(providerPage('Mars after provider wait', orbitDesk));
+    });
+    const store = await openApp(send);
+    await screen.findByText(story.title);
+    await press(orbitDesk);
+    await typeSearch('Mars');
+    await tick(500);
+    await screen.findByText(marsResult.title);
+    const select = discoveryApi.endpoints.listArticles.select({
+      scope,
+      search: 'Mars',
+      publisher: orbitDesk,
+    });
+    const firstUpdate = select(store.getState()).fulfilledTimeStamp;
 
-afterEach(() => {
+    await pullToRefresh();
+    expect(await screen.findByText('Too many requests')).toBeVisible();
+    const deadline = normalizeDiscoveryError(
+      select(store.getState()).error,
+    )?.retryAt;
+    if (!deadline) throw new Error('Provider retry deadline missing');
+    await act(() => connection.setOnline(false));
+    await act(() => connection.setOnline(true));
+    expect(button('Retry')).toBeDisabled();
+    await fireEvent.press(button('Retry'));
+    await tick(deadline - Date.now() - 1);
+    expect(button('Retry')).toBeDisabled();
+    expect(searches).toBe(2);
+    expect(screen.getByText(marsResult.title)).toBeVisible();
+    expect(select(store.getState()).fulfilledTimeStamp).toBe(firstUpdate);
+
+    await tick(1);
+    expect(button('Retry')).toBeEnabled();
+    await press('Retry');
+    expect(await screen.findByText('Mars after provider wait')).toBeVisible();
+    expect(searchField()).toHaveProp('value', 'Mars');
+    expect(button(orbitDesk)).toBeSelected();
+    expect(
+      requestedQueries(send.mock.calls).filter(
+        ({ search }) => search === 'Mars',
+      ),
+    ).toEqual([
+      { search: 'Mars', publisher: orbitDesk, offset: '0' },
+      { search: 'Mars', publisher: orbitDesk, offset: '0' },
+      { search: 'Mars', publisher: orbitDesk, offset: '0' },
+    ]);
+  } finally {
+    connection.restore();
+  }
+});
+
+beforeEach(() => jest.useFakeTimers());
+
+afterEach(async () => {
+  await cleanup();
   for (const store of stores.splice(0))
     store.dispatch(discoveryApi.util.resetApiState());
+  jest.clearAllTimers();
+  jest.useRealTimers();
   jest.restoreAllMocks();
 });
 

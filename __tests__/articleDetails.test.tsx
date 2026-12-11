@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { Provider } from 'react-redux';
 import { academicDevelopment } from '../src/config/academic';
@@ -41,11 +47,13 @@ async function open(send: typeof fetch, initial: unknown = params) {
   return (route: unknown) => rendered.rerender(view(route));
 }
 
-beforeAll(() => jest.useFakeTimers());
-afterAll(() => jest.useRealTimers());
-afterEach(() => {
+beforeEach(() => jest.useFakeTimers());
+afterEach(async () => {
+  await cleanup();
   for (const store of stores.splice(0))
     store.dispatch(discoveryApi.util.resetApiState());
+  jest.clearAllTimers();
+  jest.useRealTimers();
   jest.clearAllMocks();
   jest.restoreAllMocks();
 });
@@ -190,6 +198,8 @@ test.each([
   'https://',
   'https://news..example/story',
   'https://[::1::2]/story',
+  'https://[abcd:ef12:3456:7890:abcd:ef12:3456:7890::]/story',
+  'https://[::ffff:192.0.2.999]/story',
   'https://256.0.0.1/story',
   'ftp://publisher.example/story',
   'https://user@publisher.example/story',
@@ -200,6 +210,16 @@ test.each([
   expect(source()).toBeDisabled();
   await fireEvent.press(source());
   expect(opener).not.toHaveBeenCalled();
+});
+
+test('a valid IPv6 address with an IPv4 tail stays intact when opening the publisher', async () => {
+  const url = 'https://[::ffff:192.0.2.5]:8443/story';
+  const opener = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  await open(jest.fn().mockResolvedValueOnce(json({ ...article, url })));
+  await screen.findByText(article.title);
+  expect(source()).toBeEnabled();
+  await fireEvent.press(source());
+  expect(opener.mock.calls).toEqual([[url]]);
 });
 
 test('a browser failure leaves the summary readable and opening can be retried independently', async () => {

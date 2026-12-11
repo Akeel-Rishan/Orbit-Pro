@@ -9,7 +9,7 @@ import type {
   FavouriteStorage,
 } from './contracts';
 import { createFavouriteRepository } from './repository';
-import { libraryActions } from './state';
+import { libraryActions, likeActions } from './state';
 
 export type FavouriteDependencies = FavouriteNamespace & {
   storage: FavouriteStorage;
@@ -25,8 +25,10 @@ type LibraryActions = {
 export function createFavouritesController(
   store: AppStore,
   config: FavouriteDependencies,
+  library: 'favourites' | 'likes' = 'favourites',
 ) {
-  const repository = createFavouriteRepository(config.storage);
+  const repository = createFavouriteRepository(config.storage, library);
+  const updates = library === 'likes' ? likeActions : libraryActions;
   let active:
     | { generation: number; subject: string; actions?: LibraryActions }
     | undefined;
@@ -36,7 +38,7 @@ export function createFavouritesController(
     if (session.status !== 'signedIn') {
       if (active) {
         active = undefined;
-        store.dispatch(libraryActions.reset());
+        store.dispatch(updates.reset());
       }
       return;
     }
@@ -54,23 +56,23 @@ export function createFavouritesController(
         auth.session.identity.subject === subject
       );
     };
-    const library = repository.bind(configScope(config, subject), isCurrent);
-    store.dispatch(libraryActions.reset());
-    if (!library) {
-      store.dispatch(libraryActions.recovery('read'));
+    const bound = repository.bind(configScope(config, subject), isCurrent);
+    store.dispatch(updates.reset());
+    if (!bound) {
+      store.dispatch(updates.recovery('read'));
       return;
     }
-    const boundLibrary = library;
+    const boundLibrary = bound;
     const latest = new Map<ContentId, PendingIntent>();
     let sequence = 0;
 
     async function load() {
-      store.dispatch(libraryActions.loading());
+      store.dispatch(updates.loading());
       const result = await boundLibrary.load();
       if (!isCurrent() || result.kind === 'ignored') return;
       if (result.kind === 'loaded')
-        store.dispatch(libraryActions.loaded(result.snapshot.entries));
-      else store.dispatch(libraryActions.recovery(result.problem));
+        store.dispatch(updates.loaded(result.snapshot.entries));
+      else store.dispatch(updates.recovery(result.problem));
     }
 
     function write(intent: PendingIntent) {
@@ -79,7 +81,7 @@ export function createFavouritesController(
       // can accept another intention without reversing their storage order.
       const result = boundLibrary.setSaved(intent);
       store.dispatch(
-        libraryActions.started({
+        updates.started({
           articleId: intent.articleId,
           desired: intent.desired,
           sequence: intent.sequence,
@@ -89,7 +91,7 @@ export function createFavouritesController(
         if (!isCurrent() || outcome.kind === 'ignored') return;
         if (outcome.kind === 'recovery') {
           latest.clear();
-          store.dispatch(libraryActions.recovery(outcome.problem));
+          store.dispatch(updates.recovery(outcome.problem));
           return;
         }
         if (
@@ -98,7 +100,7 @@ export function createFavouritesController(
         )
           latest.delete(intent.articleId);
         store.dispatch(
-          libraryActions.settled({
+          updates.settled({
             articleId: intent.articleId,
             sequence: intent.sequence,
             entries: outcome.snapshot.entries,
@@ -111,7 +113,7 @@ export function createFavouritesController(
     owner.actions = {
       setSaved(articleId, desired) {
         if (!isCurrent() || !isAcademicContentId(articleId)) return;
-        const { status, operations } = store.getState().favourites;
+        const { status, operations } = store.getState()[library];
         const pending = operations[articleId];
         if (
           status !== 'ready' ||
@@ -127,7 +129,7 @@ export function createFavouritesController(
       },
       retryWrite(articleId, requestedSequence) {
         if (!isCurrent()) return;
-        const { status, operations } = store.getState().favourites;
+        const { status, operations } = store.getState()[library];
         const failure = operations[articleId];
         const intent = latest.get(articleId);
         if (
@@ -139,7 +141,7 @@ export function createFavouritesController(
           write(intent);
       },
       retryRead() {
-        return isCurrent() && store.getState().favourites.status === 'recovery'
+        return isCurrent() && store.getState()[library].status === 'recovery'
           ? load()
           : Promise.resolve();
       },
@@ -155,7 +157,7 @@ export function createFavouritesController(
       return () => {
         unsubscribe();
         active = undefined;
-        store.dispatch(libraryActions.reset());
+        store.dispatch(updates.reset());
       };
     },
   };

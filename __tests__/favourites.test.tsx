@@ -227,20 +227,55 @@ test('AC-25 rejection rereads the exact key and Retry reuses the prior intent an
   expect(await freshRead(storage)).toHaveLength(1);
 });
 
-test.each(['read failure', 'corrupt', 'future version'])(
+test.each([
+  ['read failure', undefined],
+  ['broken JSON', '{invalid'],
+  ['future version', '{"schemaVersion":7,"keep":"unchanged"}'],
+  [
+    'duplicate IDs',
+    JSON.stringify({
+      schemaVersion: 1,
+      entries: [
+        { articleId, savedAt: oldDate },
+        { articleId, savedAt: oldDate },
+      ],
+    }),
+  ],
+  [
+    'oldest first',
+    JSON.stringify({
+      schemaVersion: 1,
+      entries: [
+        { articleId, savedAt: oldDate },
+        { articleId: otherId, savedAt: '2026-12-02T08:00:00.000Z' },
+      ],
+    }),
+  ],
+  [
+    'rolled-over date',
+    JSON.stringify({
+      schemaVersion: 1,
+      entries: [{ articleId, savedAt: '2026-02-30T08:00:00.000Z' }],
+    }),
+  ],
+  [
+    'unapproved saved metadata',
+    JSON.stringify({
+      schemaVersion: 1,
+      entries: [
+        { articleId, savedAt: oldDate, display: { summary: 'Fixture only' } },
+      ],
+    }),
+  ],
+])(
   'AC-25 %s blocks mutations until an explicit successful reread',
-  async state => {
+  async (state, bytes) => {
     const storage = memoryStorage();
     const valid = JSON.stringify({
       schemaVersion: 1,
       entries: [{ articleId, savedAt: oldDate }],
     });
-    const original =
-      state === 'corrupt'
-        ? '{invalid'
-        : state === 'future version'
-        ? '{"schemaVersion":7,"keep":"unchanged"}'
-        : valid;
+    const original = bytes ?? valid;
     storage.data.set(aKey, original);
     if (state === 'read failure')
       storage.getItem.mockRejectedValueOnce(Error());
@@ -258,6 +293,75 @@ test.each(['read failure', 'corrupt', 'future version'])(
     expect(storage.setItem).not.toHaveBeenCalled();
   },
 );
+
+test('a rejected write with a conflicting valid snapshot requires read recovery and drops the queued reversal', async () => {
+  const storage = memoryStorage();
+  const held = deferred();
+  const bytes = (entries: { articleId: string; savedAt: string }[]) =>
+    JSON.stringify({ schemaVersion: 1, entries });
+  const prior = [{ articleId: otherId, savedAt: oldDate }];
+  const conflicting = [{ articleId, savedAt: oldDate }];
+  storage.data.set(aKey, bytes(prior));
+  storage.setItem.mockReturnValueOnce(held.promise);
+  const store = await openApp(storage);
+  await screen.findByText(checked);
+
+  await press(save);
+  await waitFor(() => expect(storage.setItem).toHaveBeenCalledTimes(1));
+  await press(remove); // Reverse the pending save while its native outcome is unknown.
+  storage.data.set(aKey, bytes(conflicting));
+  await act(() => held.reject(new Error('Controlled acknowledgement loss')));
+
+  expect(await screen.findByText('Couldn’t load saved articles')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Retry save' })).toBeNull();
+  expect(store.getState().favourites.entries).toEqual(prior);
+  expect(storage.data.get(aKey)).toBe(bytes(conflicting));
+  expect(storage.setItem).toHaveBeenCalledTimes(1);
+
+  await press('Retry saved articles');
+  await waitFor(() =>
+    expect(store.getState().favourites.entries).toEqual(conflicting),
+  );
+  expect(await screen.findByText(checked)).toBeVisible();
+  expect(await freshRead(storage)).toEqual(conflicting);
+  expect(storage.setItem).toHaveBeenCalledTimes(1);
+});
+
+test('a valid V1 display field stays off the active projection and the next save rewrites IDs and timestamps only', async () => {
+  const storage = memoryStorage();
+  const prior = { articleId, savedAt: oldDate };
+  const original = JSON.stringify({
+    schemaVersion: 1,
+    entries: [
+      {
+        ...prior,
+        display: {
+          title: 'Stored fixture caption',
+          publisher: 'Fixture Desk',
+          publishedAt: oldDate,
+        },
+      },
+    ],
+  });
+  storage.data.set(aKey, original);
+  const store = await openApp(storage);
+  await screen.findByText(checked);
+  expect(store.getState().favourites.entries).toEqual([prior]);
+  expect(screen.queryByText('Stored fixture caption')).toBeNull();
+  expect(storage.data.get(aKey)).toBe(original);
+
+  await press(save);
+  await waitFor(() => expect(screen.getAllByText(checked)).toHaveLength(2));
+  const saved = await freshRead(storage);
+  expect(saved).toHaveLength(2);
+  expect(saved).toContainEqual(prior);
+  expect(saved.map(item => item.articleId)).toContain(otherId);
+  expect(JSON.parse(storage.data.get(aKey)!)).toEqual({
+    schemaVersion: 1,
+    entries: saved,
+  });
+  expect(storage.setItem).toHaveBeenCalledTimes(1);
+});
 
 test('a rejected acknowledgement of a committed write confirms readback without issuing another write', async () => {
   const storage = memoryStorage();

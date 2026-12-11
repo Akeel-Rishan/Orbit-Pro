@@ -6,6 +6,7 @@ type ThemeColors = {
   field: string;
   divider: string;
   pressed: string;
+  primaryPressed: string;
   primaryText: string;
   secondaryText: string;
   accent: string;
@@ -29,6 +30,7 @@ export const themes = {
       field: '#fafafa',
       divider: '#dedede',
       pressed: '#e8e8e8',
+      primaryPressed: '#373737',
       primaryText: '#101010',
       secondaryText: '#555555',
       accent: '#101010',
@@ -47,6 +49,7 @@ export const themes = {
       field: '#101010',
       divider: '#303030',
       pressed: '#262626',
+      primaryPressed: '#d1d1d1',
       primaryText: '#fafafa',
       secondaryText: '#b5b5b5',
       accent: '#fafafa',

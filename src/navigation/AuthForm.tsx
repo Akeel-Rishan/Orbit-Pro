@@ -30,9 +30,10 @@ import {
   type AuthField,
 } from '../features/auth';
 import { OrbitMark } from '../theme/OrbitMark';
-import { radius, spacing, themes, typography } from '../theme/tokens';
+import { radius, spacing, typography } from '../theme/tokens';
 import { AppButton } from '../theme/ui/Actions';
 import { AppInput } from '../theme/ui/AppInput';
+import { useTheme } from '../theme/useTheme';
 import { RouteFrame, RouteNotice, RouteText, RouteTitle } from './RouteFrame';
 import { useRetryWait } from './useRetryWait';
 
@@ -278,28 +279,29 @@ export function AuthForm(props: AuthFormProps) {
   );
 }
 
-const masthead = themes.dark.colors;
-
 // The masthead uses NASA's Apollo 11 photograph AS11-44-6667.
 function SignInMasthead() {
+  const { colors } = useTheme();
   return (
-    <View style={styles.masthead}>
-      <View
-        style={styles.moon}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
+    <View style={[styles.masthead, { borderBottomColor: colors.divider }]}>
+      <View style={styles.wordmark}>
+        <OrbitMark />
+        <Text style={[typography.heading, { color: colors.primaryText }]}>
+          Orbit Pro
+        </Text>
+        <Text style={[typography.caption, { color: colors.secondaryText }]}>
+          Apollo 11 Moon photo · NASA
+        </Text>
+      </View>
+      <View style={styles.moon}>
         <Image
           source={require('../theme/assets/apollo11-moon.jpg')}
-          resizeMode="contain"
+          resizeMode="cover"
           style={styles.moonImage}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
         />
       </View>
-      <View style={styles.wordmark}>
-        <OrbitMark color={masthead.accent} />
-        <Text style={styles.brand}>Orbit Pro</Text>
-      </View>
-      <Text style={styles.credit}>Apollo 11 Moon photo · NASA</Text>
     </View>
   );
 }
@@ -308,29 +310,19 @@ const styles = StyleSheet.create({
   intro: { gap: spacing.xs },
   field: { gap: spacing.sm },
   masthead: {
-    backgroundColor: '#000000',
-    borderRadius: radius.lg,
-    overflow: 'hidden',
-    minHeight: 164,
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.ms,
-    paddingVertical: spacing.md,
+    gap: spacing.md,
+    paddingBottom: spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   moon: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    right: spacing.sm,
-    width: '46%',
-    justifyContent: 'center',
+    height: spacing.xxl,
+    width: spacing.xxl,
+    overflow: 'hidden',
+    borderRadius: radius.sm,
   },
-  moonImage: { width: '100%', height: '100%', opacity: 0.88 },
-  wordmark: { width: '57%', gap: spacing.ms },
-  brand: { ...typography.screenTitle, color: masthead.primaryText },
-  credit: {
-    ...typography.caption,
-    color: masthead.secondaryText,
-    width: '55%',
-  },
+  moonImage: { width: '100%', height: '100%' },
+  wordmark: { flex: 1, gap: spacing.xs },
 });

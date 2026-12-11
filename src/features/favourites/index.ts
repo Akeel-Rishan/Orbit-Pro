@@ -5,6 +5,7 @@ export {
 } from './controller';
 export {
   favouritesReducer,
+  likesReducer,
   libraryActions,
   selectFavouriteOperation,
   selectSaved,
@@ -12,4 +13,4 @@ export {
 export { createFavouriteRepository } from './repository';
 export { favouriteKey } from './snapshot';
 export type { FavouriteStorage } from './contracts';
-export { FavouritesContext } from './context';
+export { FavouritesContext, LikesContext } from './context';

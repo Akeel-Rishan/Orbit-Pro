@@ -7,6 +7,7 @@ import { createAuthController } from './src/features/auth';
 import {
   createFavouritesController,
   FavouritesContext,
+  LikesContext,
 } from './src/features/favourites';
 import { AppearanceProvider } from './src/theme/AppearanceProvider';
 
@@ -29,6 +30,12 @@ export default function App({ initialStore, dependencies }: AppProps) {
       createFavouritesController(store, dependencies.favourites),
   );
   useEffect(() => favourites?.start(), [favourites]);
+  const [likes] = useState(
+    () =>
+      dependencies?.likes &&
+      createFavouritesController(store, dependencies.likes, 'likes'),
+  );
+  useEffect(() => likes?.start(), [likes]);
   const [discovery] = useState(() => {
     const config = dependencies?.discovery;
     return (
@@ -39,7 +46,9 @@ export default function App({ initialStore, dependencies }: AppProps) {
   const [appearance] = useState(() => dependencies?.appearance);
   const shell = (
     <FavouritesContext.Provider value={favourites}>
-      <AppShell auth={auth} fixtures={fixtures} discovery={discovery} />
+      <LikesContext.Provider value={likes}>
+        <AppShell auth={auth} fixtures={fixtures} discovery={discovery} />
+      </LikesContext.Provider>
     </FavouritesContext.Provider>
   );
   return (

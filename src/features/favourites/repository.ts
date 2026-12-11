@@ -20,7 +20,10 @@ type LibraryWrite =
   | Ignored;
 const ignored: Ignored = { kind: 'ignored' };
 
-export function createFavouriteRepository(storage: FavouriteStorage) {
+export function createFavouriteRepository(
+  storage: FavouriteStorage,
+  library: 'favourites' | 'likes' = 'favourites',
+) {
   const queues = new Map<string, Promise<unknown>>();
 
   function enqueue<T>(key: string, run: () => Promise<T>) {
@@ -42,7 +45,7 @@ export function createFavouriteRepository(storage: FavouriteStorage) {
   }
 
   function bind(scope: FavouriteScope, isCurrent: () => boolean) {
-    const key = favouriteKey(scope);
+    const key = favouriteKey(scope, library);
     if (!key) return undefined;
     let blocked = false;
 

@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FeatherIcon } from '../FeatherIcon';
-import { radius, spacing, typography } from '../tokens';
+import { iconSize, radius, spacing, typography } from '../tokens';
 import { useTheme } from '../useTheme';
 import { minimumTouchTarget } from './controlMetrics';
 
@@ -16,7 +16,8 @@ type AppButtonProps = ActionProps & {
   accessibilityLabel?: string;
   accessibilityHint?: string;
   busyLabel?: string;
-  tone?: 'primary' | 'secondary';
+  tone?: 'primary' | 'secondary' | 'quiet';
+  selected?: boolean;
   icon?: ComponentProps<typeof FeatherIcon>['name'];
   ref?: ComponentProps<typeof Pressable>['ref'];
 };
@@ -28,7 +29,7 @@ type FilterChipProps = ActionProps & { selected: boolean };
 type ActionViewProps = ActionProps & {
   accessibilityLabel?: string;
   accessibilityHint?: string;
-  variant: 'primary' | 'secondary' | 'icon' | 'chip';
+  variant: 'primary' | 'secondary' | 'quiet' | 'icon' | 'chip';
   selected?: boolean;
   busyLabel?: string;
   icon?: ComponentProps<typeof FeatherIcon>['name'];
@@ -54,7 +55,8 @@ function ActionView({
   const activation = useRef(false);
   const pending = Boolean(busy || active);
   const blocked = Boolean(disabled || pending);
-  const filled = (variant === 'primary' || selected) && !blocked;
+  const quiet = variant === 'quiet';
+  const filled = (variant === 'primary' || (selected && !quiet)) && !disabled;
   const textColor = filled
     ? 'onAccent'
     : blocked
@@ -99,25 +101,28 @@ function ActionView({
         styles.target,
         variant === 'icon' && styles.iconTarget,
         variant === 'chip' && styles.chip,
+        quiet && styles.quiet,
         {
-          backgroundColor: filled
+          backgroundColor: pressed
+            ? filled
+              ? colors.primaryPressed
+              : colors.pressed
+            : filled
             ? colors.accent
-            : pressed
+            : quiet && selected
             ? colors.pressed
-            : variant === 'icon'
+            : variant === 'icon' || quiet
             ? 'transparent'
             : colors.surface,
           borderColor:
-            filled && (pressed || focused)
+            filled && focused
               ? colors.onAccent
-              : focused || filled
+              : focused || filled || (quiet && selected)
               ? colors.focus
-              : variant === 'icon'
+              : variant === 'icon' || quiet
               ? 'transparent'
               : colors.border,
         },
-        (pressed || focused) && styles.emphasis,
-        blocked && styles.blocked,
       ]}
     >
       {icon && (
@@ -127,11 +132,16 @@ function ActionView({
           color={textColor}
         />
       )}
+      {variant === 'chip' && !selected && <View style={styles.chipIndicator} />}
       {variant !== 'icon' && (
         <Text
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={[styles.label, { color: colors[textColor] }]}
+          style={[
+            styles.label,
+            quiet && styles.quietLabel,
+            { color: colors[textColor] },
+          ]}
         >
           {visibleLabel}
         </Text>
@@ -177,7 +187,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.round,
   },
   chip: { borderRadius: radius.round },
-  emphasis: { borderWidth: 2 },
-  blocked: { borderStyle: 'dashed' },
+  chipIndicator: { width: iconSize.sm },
+  quiet: {
+    flexGrow: 1,
+    flexDirection: 'column',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xs,
+  },
+  quietLabel: { ...typography.caption, fontWeight: '600' },
   label: { ...typography.action, flexShrink: 1, textAlign: 'center' },
 });

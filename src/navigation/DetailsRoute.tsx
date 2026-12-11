@@ -14,6 +14,7 @@ import { AppButton } from '../theme/ui/Actions';
 import { ErrorState, LoadingState } from '../theme/ui/StatusViews';
 import { useTheme } from '../theme/useTheme';
 import { ArticleVisual, articleByline } from './ArticleVisual';
+import { ArticleActions, LikesLibraryStatus } from './ArticleActions';
 import { BrowserReturnContext } from './browserReturn';
 import { lastUpdated, useDiscoveryRecovery } from './discoveryRecovery';
 import { FavouriteControl, FavouriteLibraryStatus } from './FavouriteControls';
@@ -71,7 +72,7 @@ function ArticleDetails({
   const { colors } = useTheme();
   const browserReturn = useContext(BrowserReturnContext);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const resume = browserReturn?.resume;
+  const resume = browserReturn?.resume?.detail;
   const initialOffset = useRef(
     resume?.articleId === id ? resume.detailOffset : undefined,
   );
@@ -89,9 +90,16 @@ function ArticleDetails({
     onPress: refresh,
   };
 
+  function rememberPosition() {
+    return browserReturn?.remember({
+      articleId: id,
+      detailOffset: offset.current,
+    });
+  }
+
   async function openSource() {
     if (!url || sourceOffline) return;
-    const forget = browserReturn?.remember(id, offset.current);
+    const forget = rememberPosition();
     setOpenFailed(false);
     try {
       await Linking.openURL(url);
@@ -197,14 +205,19 @@ function ArticleDetails({
             </Text>
             <RouteText>{article.summary ?? 'Summary unavailable'}</RouteText>
           </View>
+          <FavouriteLibraryStatus />
+          <LikesLibraryStatus />
+          <ArticleActions
+            key={article.id}
+            article={article}
+            rememberPosition={rememberPosition}
+          />
           <AppButton
             label="Open original source in browser"
             icon="external-link"
             onPress={openSource}
             disabled={!url || sourceOffline}
           />
-          <FavouriteLibraryStatus />
-          <FavouriteControl articleId={id} articleTitle={article.title} />
           {!url && (
             <RouteText>
               Source link unavailable. The publisher did not supply a valid web

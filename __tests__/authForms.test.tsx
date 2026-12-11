@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { createAcademicRoot } from '../src/app/composition/academic';
 import { academicDevelopment } from '../src/config/academic';
@@ -6,6 +12,7 @@ import { discoveryApi } from '../src/features/discovery';
 import type { AuthProvider } from '../src/features/auth/contracts';
 import {
   fixtureRecord,
+  fixtureRegistration,
   testProvider,
   testStorage,
 } from '../tests/fixtures/auth-session';
@@ -21,7 +28,8 @@ jest.mock('@react-native-vector-icons/feather/static', () => ({
 
 jest.setTimeout(30_000);
 const stores: ReturnType<typeof makeFeedStore>[] = [];
-afterEach(() => {
+afterEach(async () => {
+  await cleanup();
   for (const store of stores.splice(0))
     store.dispatch(discoveryApi.util.resetApiState());
   jest.restoreAllMocks();
@@ -59,6 +67,11 @@ test('Login validates on submit, focuses the first invalid field, and revalidate
   expect(field('Password').props.accessibilityLabel).toBe(
     'Password. Error: Enter your password.',
   );
+  for (const error of ['Enter your username.', 'Enter your password.']) {
+    expect(
+      screen.getByText(`Error: ${error}`, { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+  }
   expect(focus).toHaveBeenCalledTimes(1);
   expect(focus).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -75,6 +88,15 @@ test('Login validates on submit, focuses the first invalid field, and revalidate
   await change('Password', 'a');
   expect(field('Password').props.accessibilityLabel).toBe('Password');
   expect(login).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+  expect(
+    await screen.findByRole('header', { name: 'Discoveries' }),
+  ).toBeVisible();
+  expect(login).toHaveBeenCalledTimes(1);
+  expect(login).toHaveBeenCalledWith(
+    { username: 'Demo.User', password: 'a' },
+    expect.objectContaining({ aborted: false }),
+  );
 });
 
 test('Login masks the password, deduplicates keyboard and button submission, and retries a transient failure', async () => {
@@ -198,5 +220,54 @@ test('Register validates all fields, retries, and submits only the approved norm
     { name: 'Élise  Vũ', username: 'Demo.User', email: 'élise@Example.test' },
     { name: 'Élise  Vũ', username: 'Demo.User', email: 'élise@Example.test' },
   ]);
+  expect(login).not.toHaveBeenCalled();
+});
+
+test('Register submits once when IME Done and the button race, then returns to signed-out Login', async () => {
+  let finish!: (
+    value: Awaited<ReturnType<AuthProvider['simulateRegistration']>>,
+  ) => void;
+  const pending = new Promise<
+    Awaited<ReturnType<AuthProvider['simulateRegistration']>>
+  >(resolve => {
+    finish = resolve;
+  });
+  const simulateRegistration = jest.fn(() => pending);
+  const login = jest.fn(testProvider().login);
+  await openApp(testProvider({ simulateRegistration, login }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Register' }));
+  const submit = () =>
+    screen.getByRole('button', { name: 'Submit demo registration' });
+  await fireEvent.press(submit());
+  expect(
+    screen.getByText('Error: Confirm your password.', {
+      includeHiddenElements: true,
+    }),
+  ).toBeOnTheScreen();
+  expect(simulateRegistration).not.toHaveBeenCalled();
+
+  await change('Full name', fixtureRegistration.name);
+  await change('Username', fixtureRegistration.username);
+  await change('Email', fixtureRegistration.email);
+  await change('Password', '  exact fixture  ');
+  await change('Confirm password', '  exact fixture  ');
+  const done = field('Confirm password').props.onSubmitEditing;
+  const activate = submit().props.onClick;
+  await act(() => {
+    done({ nativeEvent: { text: '  exact fixture  ' } });
+    activate({ stopPropagation: jest.fn() });
+  });
+
+  expect(
+    screen.getByRole('button', { name: 'Submitting…', busy: true }),
+  ).toBeDisabled();
+  expect(simulateRegistration).toHaveBeenCalledTimes(1);
+  expect(simulateRegistration).toHaveBeenCalledWith(
+    fixtureRegistration,
+    expect.objectContaining({ aborted: false }),
+  );
+  await act(() => finish({ ok: true, value: 'simulated' }));
+  expect(await screen.findByText(/Demo registration complete/)).toBeVisible();
+  expect(screen.queryByLabelText('Favourites')).toBeNull();
   expect(login).not.toHaveBeenCalled();
 });

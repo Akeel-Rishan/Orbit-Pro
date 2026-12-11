@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { Text } from 'react-native';
 import { useAppSelector } from '../app/hooks';
 import {
@@ -37,10 +37,12 @@ export function FavouriteControl({
   articleId,
   articleTitle,
   removeOnlyName,
+  renderActions,
 }: {
   articleId: ContentId;
   articleTitle?: string;
   removeOnlyName?: string;
+  renderActions?: (save: ReactNode) => ReactNode;
 }) {
   const controller = useContext(FavouritesContext);
   const actions = controller?.actions();
@@ -52,13 +54,30 @@ export function FavouriteControl({
     selectFavouriteOperation(state.favourites, articleId),
   );
   const { colors } = useTheme();
-  if (!controller) return null;
+  if (!controller) return renderActions?.(null) ?? null;
   const pending = operation?.status === 'pending';
   const desired = removeOnlyName
     ? false
     : !(pending ? operation.desired : saved);
+  const label = desired ? 'Save to favourites' : 'Remove from favourites';
+  const save = (
+    <AppButton
+      label={renderActions ? (saved ? 'Saved' : 'Save') : label}
+      tone={renderActions ? 'quiet' : 'secondary'}
+      selected={renderActions ? saved : undefined}
+      icon={renderActions || desired ? 'bookmark' : 'minus-circle'}
+      accessibilityLabel={
+        removeOnlyName ? `Remove ${removeOnlyName} from favourites` : label
+      }
+      accessibilityHint={articleTitle}
+      disabled={status !== 'ready'}
+      busy={Boolean(removeOnlyName && pending)}
+      onPress={() => actions?.setSaved(articleId, desired)}
+    />
+  );
   return (
     <>
+      {renderActions?.(save)}
       {saved && (
         <Text style={[typography.caption, { color: colors.secondaryText }]}>
           {status === 'recovery'
@@ -74,20 +93,7 @@ export function FavouriteControl({
           {operation.desired ? 'Saving…' : 'Removing…'}
         </Text>
       )}
-      <AppButton
-        label={desired ? 'Save to favourites' : 'Remove from favourites'}
-        tone="secondary"
-        icon={desired ? 'bookmark' : 'minus-circle'}
-        accessibilityLabel={
-          removeOnlyName
-            ? `Remove ${removeOnlyName} from favourites`
-            : undefined
-        }
-        accessibilityHint={articleTitle}
-        disabled={status !== 'ready'}
-        busy={Boolean(removeOnlyName && pending)}
-        onPress={() => actions?.setSaved(articleId, desired)}
-      />
+      {!renderActions && save}
       {operation?.status === 'failed' && (
         <ErrorState
           title={

@@ -10,7 +10,10 @@ export type LibraryRead =
   | { kind: 'loaded'; snapshot: FavouriteSnapshot; raw: string | null }
   | { kind: 'recovery'; problem: LibraryProblem };
 
-export function favouriteKey(scope: FavouriteScope) {
+export function favouriteKey(
+  scope: FavouriteScope,
+  library: 'favourites' | 'likes' = 'favourites',
+) {
   const parts = [
     scope.buildNamespace,
     scope.environment,
@@ -21,7 +24,7 @@ export function favouriteKey(scope: FavouriteScope) {
     return undefined;
   try {
     return (
-      'orbit-pro/a/favourites/' +
+      `orbit-pro/a/${library}/` +
       parts
         .map(part =>
           encodeURIComponent(part).replace(

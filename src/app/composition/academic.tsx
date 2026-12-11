@@ -43,6 +43,12 @@ export function createAcademicRoot(
           ? createProtectedSessionStore(config.storage)
           : unprovisionedSessionStore,
     };
+    const library = {
+      buildNamespace: config.storage.buildNamespace,
+      environment: config.build.environment,
+      provider: config.auth.provider,
+      storage: createAcademicFavouriteStorage(config.storage.buildNamespace),
+    };
     return (
       <App
         initialStore={initialStore}
@@ -55,14 +61,8 @@ export function createAcademicRoot(
               config.storage.buildNamespace,
               config.build.environment,
             ),
-          favourites: dependencies?.favourites ?? {
-            buildNamespace: config.storage.buildNamespace,
-            environment: config.build.environment,
-            provider: config.auth.provider,
-            storage: createAcademicFavouriteStorage(
-              config.storage.buildNamespace,
-            ),
-          },
+          favourites: dependencies?.favourites ?? library,
+          likes: dependencies?.likes ?? library,
           discovery: {
             ...config.content,
             environment: config.build.environment,

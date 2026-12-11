@@ -1,5 +1,6 @@
 import {
   createBottomTabNavigator,
+  type BottomTabBarButtonProps,
   type BottomTabNavigationOptions,
   type BottomTabNavigationProp,
 } from '@react-navigation/bottom-tabs';
@@ -9,8 +10,14 @@ import {
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import { useIsFocused } from '@react-navigation/native';
-import type { ComponentProps } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useState, type ComponentProps } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { DiscoveryScope } from '../features/discovery';
 import { FeatherIcon } from '../theme/FeatherIcon';
@@ -94,6 +101,52 @@ function TabLabel({
     </Text>
   );
 }
+
+function TabButton({
+  children,
+  style,
+  onPress,
+  onLongPress,
+  testID,
+  role,
+  'aria-label': label,
+  'aria-selected': selected,
+  accessibilityLargeContentTitle,
+  accessibilityShowsLargeContentViewer,
+}: BottomTabBarButtonProps) {
+  const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
+  return (
+    <Pressable
+      role={role}
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      accessibilityLargeContentTitle={accessibilityLargeContentTitle}
+      accessibilityShowsLargeContentViewer={
+        accessibilityShowsLargeContentViewer
+      }
+      testID={testID}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      style={({ pressed }) => [
+        style,
+        styles.tabButton,
+        {
+          borderColor: focused ? colors.focus : 'transparent',
+          backgroundColor: pressed ? colors.pressed : 'transparent',
+        },
+      ]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+const renderTabButton: NonNullable<
+  BottomTabNavigationOptions['tabBarButton']
+> = props => <TabButton {...props} />;
 
 type TabShellProps = {
   content: NavigationContent;
@@ -239,6 +292,7 @@ export function PrivateNavigator({
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.secondaryText,
         tabBarHideOnKeyboard: true,
+        tabBarButton: renderTabButton,
         tabBarLabelPosition: landscape ? 'beside-icon' : 'below-icon',
         tabBarLabel: TabLabel,
         tabBarStyle: {
@@ -275,10 +329,16 @@ export function PrivateNavigator({
 
 const styles = StyleSheet.create({
   masthead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  tabButton: {
+    minHeight: minimumTouchTarget,
+    minWidth: minimumTouchTarget,
+    borderWidth: 1,
+    borderRadius: radius.md,
+  },
   tabGlyph: {
-    width: 44,
+    width: 36,
     height: 28,
-    borderRadius: radius.round,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },

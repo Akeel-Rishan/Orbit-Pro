@@ -186,3 +186,23 @@ test('an unreadable preference does not block the session or library and Retry r
   expect(read).toHaveBeenCalledTimes(2);
   expect(write).not.toHaveBeenCalled();
 });
+
+test('a lost appearance write acknowledgement is confirmed by readback without a second write', async () => {
+  let value: AppearanceChoice | null = null;
+  const read = jest.fn(async () => value);
+  const write = jest.fn(async (choice: AppearanceChoice) => {
+    value = choice;
+    throw new Error('Controlled lost acknowledgement');
+  });
+  await launch({ read, write });
+  await fireEvent.press(screen.getByLabelText('Profile'));
+  await press('Dark');
+  await waitFor(() => expect(selected('Dark')).toBe(true));
+  expect(headingColor(fixtureIdentity.name)).toBe(
+    themes.dark.colors.primaryText,
+  );
+  expect(screen.queryByText('Couldn’t retain this theme')).toBeNull();
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(write.mock.calls).toEqual([['dark']]);
+  expect(value).toBe('dark');
+});

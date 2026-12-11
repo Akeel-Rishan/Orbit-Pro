@@ -12,6 +12,7 @@ export type AcademicDependencies = {
   auth?: AuthAdapters;
   discovery?: DiscoveryConfig;
   favourites?: FavouriteDependencies;
+  likes?: FavouriteDependencies;
   appearance?: AppearanceStorage;
   fixtures?: AcademicNavigationFixtures;
 };

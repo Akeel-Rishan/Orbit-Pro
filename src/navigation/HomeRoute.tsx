@@ -34,7 +34,8 @@ import { AppInput } from '../theme/ui/AppInput';
 import { ErrorState, EmptyState, LoadingState } from '../theme/ui/StatusViews';
 import { useTheme } from '../theme/useTheme';
 import { FeedArticleCard } from './FeedArticleCard';
-import { FavouriteControl, FavouriteLibraryStatus } from './FavouriteControls';
+import { ArticleActions, LikesLibraryStatus } from './ArticleActions';
+import { FavouriteLibraryStatus } from './FavouriteControls';
 import { BrowserReturnContext } from './browserReturn';
 import { lastUpdated, useDiscoveryRecovery } from './discoveryRecovery';
 import { KeyboardViewport, RouteText } from './RouteFrame';
@@ -55,9 +56,12 @@ export function HomeRoute({
   );
   const { colors } = useTheme();
   const focused = useIsFocused();
-  const [input, setInput] = useState('');
-  const [search, setSearch] = useState('');
-  const [selectedPublisher, setPublisher] = useState<string>();
+  const browserReturn = useContext(BrowserReturnContext);
+  const initialView = browserReturn?.resume?.homeView;
+  const homeView = browserReturn?.homeView;
+  const [input, setInput] = useState(initialView?.input ?? '');
+  const [search, setSearch] = useState(initialView?.search ?? '');
+  const [selectedPublisher, setPublisher] = useState(initialView?.publisher);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const normalized = input.trim();
   const pendingSearch = normalized !== search;
@@ -125,14 +129,23 @@ export function HomeRoute({
       }) ?? []
     );
   }, [data]);
-  const browserReturn = useContext(BrowserReturnContext);
-  const restoredCard = useRef(browserReturn?.resume?.homeCard);
-  const origin = useRef<ContentId | undefined>(restoredCard.current?.id);
+  const restoredOffset = useRef(initialView?.offset);
+  const origin = useRef(browserReturn?.resume?.homeCard);
   const list = useRef<FlatList<Article>>(null);
-  const scrollOffset = useRef(0);
+  const scrollOffset = useRef(initialView?.offset ?? 0);
   const opening = useRef(false);
   const heading = useRef<ComponentRef<typeof Text>>(null);
   const cards = useRef(new Map<ContentId, ComponentRef<typeof Pressable>>());
+
+  useEffect(() => {
+    if (homeView)
+      homeView.current = {
+        input,
+        search,
+        publisher: selectedPublisher,
+        offset: scrollOffset.current,
+      };
+  }, [homeView, input, search, selectedPublisher]);
 
   useEffect(() => {
     if (!focused) opening.current = false;
@@ -274,14 +287,15 @@ export function HomeRoute({
         scrollEventThrottle={16}
         onScroll={event => {
           scrollOffset.current = event.nativeEvent.contentOffset.y;
+          if (homeView?.current) homeView.current.offset = scrollOffset.current;
         }}
         onContentSizeChange={() => {
-          if (items.length && restoredCard.current) {
+          if (items.length && restoredOffset.current !== undefined) {
             list.current?.scrollToOffset({
-              offset: restoredCard.current.offset,
+              offset: restoredOffset.current,
               animated: false,
             });
-            restoredCard.current = undefined;
+            restoredOffset.current = undefined;
           }
         }}
         contentContainerStyle={styles.content}
@@ -378,6 +392,7 @@ export function HomeRoute({
               Spaceflight News API / The Space Devs
             </Text>
             <FavouriteLibraryStatus />
+            <LikesLibraryStatus />
             {showSearching && (
               <LoadingState message="Searching…" announce={false} />
             )}
@@ -418,8 +433,11 @@ export function HomeRoute({
         renderItem={({ item }) => (
           <FeedArticleCard
             article={item}
-            favouriteAction={
-              <FavouriteControl articleId={item.id} articleTitle={item.title} />
+            actions={
+              <ArticleActions
+                article={item}
+                rememberPosition={browserReturn?.remember}
+              />
             }
             cardRef={view => {
               if (view) cards.current.set(item.id, view);
@@ -429,11 +447,7 @@ export function HomeRoute({
               if (!focused || opening.current) return;
               opening.current = true;
               origin.current = item.id;
-              if (browserReturn)
-                browserReturn.homeCard.current = {
-                  id: item.id,
-                  offset: scrollOffset.current,
-                };
+              if (browserReturn) browserReturn.homeCard.current = item.id;
               open(item.id);
             }}
           />
@@ -455,7 +469,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: contentWidth,
     alignSelf: 'center',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
     paddingBottom: spacing.xl,
   },

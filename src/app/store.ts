@@ -9,7 +9,11 @@ import {
   normalizeDiscoveryError,
   type DiscoveryConfig,
 } from '../features/discovery';
-import { favouritesReducer, libraryActions } from '../features/favourites';
+import {
+  favouritesReducer,
+  libraryActions,
+  likesReducer,
+} from '../features/favourites';
 import { bootstrapReducer } from './bootstrap/state';
 
 export function makeStore(discovery?: DiscoveryConfig) {
@@ -19,6 +23,7 @@ export function makeStore(discovery?: DiscoveryConfig) {
       bootstrap: bootstrapReducer,
       auth: authReducer,
       favourites: favouritesReducer,
+      likes: likesReducer,
       [discoveryApi.reducerPath]: discoveryApi.reducer,
     },
     middleware: getDefaultMiddleware =>

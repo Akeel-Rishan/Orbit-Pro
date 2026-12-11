@@ -10,12 +10,12 @@ export function FeedArticleCard({
   article,
   onOpen,
   cardRef,
-  favouriteAction,
+  actions,
 }: {
   article: Article;
   onOpen: () => void;
   cardRef?: (view: ComponentRef<typeof Pressable> | null) => void;
-  favouriteAction?: ReactNode;
+  actions?: ReactNode;
 }) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
@@ -56,7 +56,7 @@ export function FeedArticleCard({
           <Text style={[styles.title, { color: colors.primaryText }]}>
             {article.title}
           </Text>
-          <FeatherIcon name="arrow-up-right" size="sm" color="secondaryText" />
+          <FeatherIcon name="chevron-right" size="md" color="secondaryText" />
         </View>
         <Text
           numberOfLines={4}
@@ -65,9 +65,9 @@ export function FeedArticleCard({
           {summary}
         </Text>
       </Pressable>
-      {favouriteAction && (
+      {actions && (
         <View style={[styles.action, { borderTopColor: colors.divider }]}>
-          {favouriteAction}
+          {actions}
         </View>
       )}
     </View>
@@ -87,8 +87,8 @@ const styles = StyleSheet.create({
   headline: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.ms },
   title: { ...typography.articleTitle, flex: 1 },
   action: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.ms,
+    paddingHorizontal: spacing.ms,
+    paddingVertical: spacing.xs,
     gap: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
   },

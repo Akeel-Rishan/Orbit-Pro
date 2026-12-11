@@ -43,7 +43,15 @@ export function RootNavigator({
     generation: number;
     bookmark?: BrowserReturn;
     homeCard: { current: BrowserReturn['homeCard'] };
-  }>(() => ({ generation, homeCard: { current: undefined } }), [generation]);
+    homeView: { current: BrowserReturn['homeView'] };
+  }>(
+    () => ({
+      generation,
+      homeCard: { current: undefined },
+      homeView: { current: undefined },
+    }),
+    [generation],
+  );
   const resume =
     session.status === 'signedIn' &&
     reading.bookmark?.subject === session.identity.subject
@@ -55,21 +63,22 @@ export function RootNavigator({
     }
   }, [reading, resume, session.status]);
 
-  function remember(
-    articleId: BrowserReturn['articleId'],
-    detailOffset: number,
-  ) {
+  function remember(detail?: BrowserReturn['detail']) {
     const route = navigation.getCurrentRoute();
     const state = navigation.getRootState();
-    if (!state || session.status !== 'signedIn' || route?.name !== 'Details')
+    if (
+      !state ||
+      session.status !== 'signedIn' ||
+      route?.name !== (detail ? 'Details' : 'Home')
+    )
       return () => {};
     const bookmark: BrowserReturn = {
       subject: session.identity.subject,
       routeKey: route.key,
       state,
-      articleId,
-      detailOffset,
+      detail,
       homeCard: reading.homeCard.current,
+      homeView: reading.homeView.current && { ...reading.homeView.current },
     };
     reading.bookmark = bookmark;
     return () => {
@@ -199,7 +208,12 @@ export function RootNavigator({
           <Root.Screen name="Private">
             {() => (
               <BrowserReturnContext.Provider
-                value={{ homeCard: reading.homeCard, remember, resume }}
+                value={{
+                  homeCard: reading.homeCard,
+                  homeView: reading.homeView,
+                  remember,
+                  resume,
+                }}
               >
                 <PrivateNavigator
                   content={
