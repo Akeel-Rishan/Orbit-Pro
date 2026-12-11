@@ -46,6 +46,7 @@ function httpFailure(response: Response): AppFailure {
     case 403:
       return { kind: 'forbidden', retryable: false };
     case 404:
+    case 410:
       return { kind: 'notFound', retryable: false };
     case 408:
       return { kind: 'timeout', retryable: true };

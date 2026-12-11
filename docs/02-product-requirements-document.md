@@ -100,7 +100,7 @@ Each requirement below describes observable behaviour. Implementation choices an
 
 | ID | Release | Requirement and acceptance criteria |
 |---|---|---|
-| FR-NAV-01 | A/C P0 | Separate auth and authenticated flows and provide Home and Favourites bottom tabs. Each opens the same typed Details experience using only the article ID. For A, these are the two tabs and a labelled Profile header action is available on private screens, including Details. |
+| FR-NAV-01 | A/C P0 | Separate auth and authenticated flows and provide Home and Favourites bottom tabs. Each opens the same typed Details experience using only the article ID. A also provides a labelled Profile bottom tab, available from Details. |
 | FR-NAV-02 | A/C P0 | Ordinary Details Back restores its originating tab, results, list scroll position and appropriate accessibility focus. For Home, also retain typed input, committed query and selected publisher. |
 | FR-DISC-01 | A/C P0 | Home loads public space news and displays cards with title and summary/status. Show publisher and date where available. Academic image placeholders apply until provider-specific display rights are confirmed. Invalid or missing optional fields use safe fallbacks. |
 | FR-DISC-02 | A/C P0 | Initial loading, empty results and request failure are distinct. Error includes retry; background refresh preserves usable content and visibly indicates refresh state. |
@@ -134,7 +134,7 @@ Each requirement below describes observable behaviour. Implementation choices an
 
 | ID | Release | Requirement and acceptance criteria |
 |---|---|---|
-| FR-SET-01 | A/C P0 | Display the actual authenticated user’s name and expose logout. In A, both are accessible through the labelled Profile header action on private screens, including Details. |
+| FR-SET-01 | A/C P0 | Display the actual authenticated user’s name and expose logout. In A, both are accessible through the labelled Profile bottom tab. |
 | FR-SET-02 | A P1 / C P0 | Persistent Light/Dark is the selected academic enhancement. Follow system preference by default. Apply the explicit choice across screens, navigation and system bars and restore it on restart. |
 | FR-SET-03 | C P0 | Provide privacy policy, terms, contact/support and account deletion access. Optional analytics controls and consent are implemented according to applicable policy/legal requirements. |
 | FR-LEARN-01 | C P1 / F | Test a small editorially reviewed contextual explanation linked to selected discoveries, with references. No AI-generated scientific claims or full lesson system required for initial releases. |

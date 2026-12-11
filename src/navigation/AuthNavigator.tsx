@@ -4,6 +4,7 @@ import {
 } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import type { AuthController } from '../features/auth';
+import { typography } from '../theme/tokens';
 import { AuthForm } from './AuthForm';
 import type { AuthParams } from './routes';
 
@@ -21,7 +22,15 @@ export function AuthNavigator({
   const [registered, setRegistered] = useState(false);
 
   return (
-    <Auth.Navigator>
+    <Auth.Navigator
+      screenOptions={{
+        headerShadowVisible: false,
+        headerTitleStyle: {
+          fontSize: typography.action.fontSize,
+          fontWeight: '600',
+        },
+      }}
+    >
       <Auth.Screen name="Login" options={{ headerShown: false }}>
         {({ navigation }: NativeStackScreenProps<AuthParams, 'Login'>) => (
           <AuthForm

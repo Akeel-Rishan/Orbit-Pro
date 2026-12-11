@@ -162,6 +162,10 @@ Technically verified for Android release on the Pixel 8 and Pixel 4 emulator pro
 
 Closure reran the four document walkthroughs and confirmed **41 academic catalogue rows** plus **one commercial-only revocation reference**. The walkthroughs cover registration, Back from Details, failed library hydration and logout at the approved cutoff. This is design approval. G1 and the runtime gates retain their own evidence requirements. [Step 16 walkthroughs](../design/ux-user-flows-and-design-system.md#document-walkthroughs)
 
+## 2026-12-11 — Academic Profile tab
+
+The owner requested Profile in the bottom navigation. The academic tabs are **Home**, **Favourites** and **Profile**. The labelled Profile tab uses the Feather `user` icon and is available while viewing Details. Selecting an article tab resumes its existing screen and list context. Android Back at the Profile tab root selects Home. Profile continues to show the authenticated name, appearance settings and sign-out. This updates the academic Profile placement approved during Step 16. [UX contract](../design/ux-user-flows-and-design-system.md#information-architecture)
+
 [step10-wd02]: #2026-12-01--phase-2-step-10-academic-session-decision
 
 [g0-adr-001]: #adr-001--mobile-foundation

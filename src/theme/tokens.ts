@@ -1,8 +1,11 @@
-import type { StatusBarStyle, TextStyle } from 'react-native';
+import { Platform, type StatusBarStyle, type TextStyle } from 'react-native';
 
 type ThemeColors = {
   background: string;
   surface: string;
+  field: string;
+  divider: string;
+  pressed: string;
   primaryText: string;
   secondaryText: string;
   accent: string;
@@ -22,30 +25,36 @@ export const themes = {
   light: {
     colors: {
       background: '#ffffff',
-      surface: '#f1f4fa',
-      primaryText: '#172033',
-      secondaryText: '#4e5a6b',
-      accent: '#294b92',
+      surface: '#f4f4f4',
+      field: '#fafafa',
+      divider: '#dedede',
+      pressed: '#e8e8e8',
+      primaryText: '#101010',
+      secondaryText: '#555555',
+      accent: '#101010',
       onAccent: '#ffffff',
-      border: '#758196',
-      focus: '#294b92',
-      danger: '#9e282f',
-      success: '#176342',
+      border: '#767676',
+      focus: '#101010',
+      danger: '#242424',
+      success: '#242424',
     },
     statusBarStyle: 'dark-content',
   },
   dark: {
     colors: {
-      background: '#131a26',
-      surface: '#202a3b',
-      primaryText: '#f2f5fb',
-      secondaryText: '#b8c4d7',
-      accent: '#adc7ff',
-      onAccent: '#131a26',
-      border: '#8592a6',
-      focus: '#adc7ff',
-      danger: '#ffb3b8',
-      success: '#9ce1be',
+      background: '#080808',
+      surface: '#151515',
+      field: '#101010',
+      divider: '#303030',
+      pressed: '#262626',
+      primaryText: '#fafafa',
+      secondaryText: '#b5b5b5',
+      accent: '#fafafa',
+      onAccent: '#080808',
+      border: '#7f7f7f',
+      focus: '#fafafa',
+      danger: '#e0e0e0',
+      success: '#e0e0e0',
     },
     statusBarStyle: 'light-content',
   },
@@ -53,14 +62,44 @@ export const themes = {
 
 export type ColorRole = keyof ThemeColors;
 
-export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
-export const radius = { sm: 4, md: 8, lg: 16 } as const;
+export const spacing = {
+  xs: 4,
+  sm: 8,
+  ms: 12,
+  md: 16,
+  lg: 24,
+  xl: 32,
+  xxl: 48,
+} as const;
+export const radius = { sm: 8, md: 12, lg: 20, round: 999 } as const;
 export const iconSize = { sm: 16, md: 24, lg: 32 } as const;
+export const contentWidth = 600;
 
-// Omit fontFamily to use the platform system font with native text scaling.
+const serif = Platform.select({ android: 'serif', ios: 'Georgia' });
+
+// Native serif for editorial headings. Controls and reading copy use system sans.
 export const typography = {
-  screenTitle: { fontSize: 32, lineHeight: 40, fontWeight: '600' },
-  heading: { fontSize: 24, lineHeight: 32, fontWeight: '600' },
+  screenTitle: {
+    fontFamily: serif,
+    fontSize: 36,
+    lineHeight: 42,
+    fontWeight: '400',
+    letterSpacing: -0.8,
+  },
+  articleTitle: {
+    fontFamily: serif,
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: '400',
+  },
+  heading: { fontSize: 24, lineHeight: 30, fontWeight: '600' },
   body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
-  caption: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
+  action: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  caption: { fontSize: 12, lineHeight: 18, fontWeight: '400' },
+  label: {
+    fontSize: 12,
+    lineHeight: 18,
+    fontWeight: '600',
+    letterSpacing: 0.9,
+  },
 } as const satisfies Record<string, TextStyle>;

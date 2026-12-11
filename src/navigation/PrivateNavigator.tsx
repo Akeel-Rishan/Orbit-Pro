@@ -8,48 +8,64 @@ import {
   type NativeStackNavigationOptions,
   type NativeStackScreenProps,
 } from '@react-navigation/native-stack';
-import { createContext, useContext } from 'react';
+import type { ComponentProps } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import type { DiscoveryScope } from '../features/discovery';
 import { FeatherIcon } from '../theme/FeatherIcon';
-import { AppButton, IconButton } from '../theme/ui/Actions';
-import {
-  DetailsRoute,
-  FavouritesRoute,
-  FixtureHomeRoute,
-} from './ArticleRoutes';
+import { OrbitMark } from '../theme/OrbitMark';
+import { radius, spacing, typography } from '../theme/tokens';
+import { IconButton } from '../theme/ui/Actions';
+import { useTheme } from '../theme/useTheme';
+import { FixtureFavouritesRoute, FixtureHomeRoute } from './ArticleRoutes';
+import { DetailsRoute } from './DetailsRoute';
+import { FavouritesRoute } from './FavouritesRoute';
 import { HomeRoute } from './HomeRoute';
-import { RouteFrame, RouteTitle } from './RouteFrame';
+import { ProfileRoute } from './ProfileRoute';
 import type { NavigationContent } from './content';
-import type {
-  FavouritesParams,
-  HomeParams,
-  PrivateParams,
-  SettingsParams,
-  TabParams,
-} from './routes';
+import type { FavouritesParams, HomeParams, TabParams } from './routes';
 
-const Private = createNativeStackNavigator<PrivateParams>();
 const Tabs = createBottomTabNavigator<TabParams>();
 const Home = createNativeStackNavigator<HomeParams>();
 const Favourites = createNativeStackNavigator<FavouritesParams>();
-const Settings = createNativeStackNavigator<SettingsParams>();
+
+const stackHeader: NativeStackNavigationOptions = {
+  headerShadowVisible: false,
+  headerTitleStyle: { fontSize: typography.action.fontSize, fontWeight: '600' },
+};
+
+function HomeMasthead() {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.masthead}>
+      <OrbitMark />
+      <Text style={[typography.action, { color: colors.primaryText }]}>
+        Orbit Pro
+      </Text>
+    </View>
+  );
+}
+
+function TabGlyph({
+  name,
+  focused,
+}: {
+  name: ComponentProps<typeof FeatherIcon>['name'];
+  focused: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={[styles.tabGlyph, focused && { backgroundColor: colors.accent }]}
+    >
+      <FeatherIcon name={name} color={focused ? 'onAccent' : 'secondaryText'} />
+    </View>
+  );
+}
 
 type TabShellProps = {
   content: NavigationContent;
   discovery?: DiscoveryScope;
   fixtureHome?: boolean;
-};
-const ProfileAction = createContext<(() => void) | undefined>(undefined);
-
-function ProfileHeaderAction() {
-  const openProfile = useContext(ProfileAction);
-  return openProfile ? (
-    <AppButton label="Profile" onPress={openProfile} />
-  ) : null;
-}
-
-const articleStackOptions: NativeStackNavigationOptions = {
-  headerRight: () => <ProfileHeaderAction />,
 };
 
 function backOptions({
@@ -68,17 +84,22 @@ function backOptions({
 const homeTabOptions: BottomTabNavigationOptions = {
   title: 'Home',
   tabBarAccessibilityLabel: 'Home',
-  tabBarIcon: ({ focused }) => (
-    <FeatherIcon name="home" color={focused ? 'accent' : 'secondaryText'} />
-  ),
+  tabBarIcon: ({ focused }) => <TabGlyph name="home" focused={focused} />,
 };
 
 const favouritesTabOptions: BottomTabNavigationOptions = {
   title: 'Favourites',
   tabBarAccessibilityLabel: 'Favourites',
-  tabBarIcon: ({ focused }) => (
-    <FeatherIcon name="bookmark" color={focused ? 'accent' : 'secondaryText'} />
-  ),
+  tabBarIcon: ({ focused }) => <TabGlyph name="bookmark" focused={focused} />,
+};
+
+const profileTabOptions: BottomTabNavigationOptions = {
+  title: 'Profile',
+  headerShown: true,
+  headerShadowVisible: false,
+  headerTitleStyle: typography.action,
+  tabBarAccessibilityLabel: 'Profile',
+  tabBarIcon: ({ focused }) => <TabGlyph name="user" focused={focused} />,
 };
 
 function subscribeToReturn(navigation: {
@@ -98,8 +119,8 @@ function subscribeToReturn(navigation: {
 
 function HomeStack({ content, discovery, fixtureHome }: TabShellProps) {
   return (
-    <Home.Navigator screenOptions={articleStackOptions}>
-      <Home.Screen name="Home">
+    <Home.Navigator screenOptions={stackHeader}>
+      <Home.Screen name="Home" options={{ headerTitle: HomeMasthead }}>
         {({ navigation }: NativeStackScreenProps<HomeParams, 'Home'>) => {
           const open = (articleId: HomeParams['Details']['articleId']) =>
             navigation.push('Details', { articleId });
@@ -117,47 +138,70 @@ function HomeStack({ content, discovery, fixtureHome }: TabShellProps) {
       </Home.Screen>
       <Home.Screen name="Details" options={backOptions}>
         {({ route }) => (
-          <DetailsRoute params={route.params} content={content} />
+          <DetailsRoute params={route.params} scope={discovery} />
         )}
       </Home.Screen>
     </Home.Navigator>
   );
 }
 
-function FavouritesStack({ content }: TabShellProps) {
+function FavouritesStack({ content, discovery, fixtureHome }: TabShellProps) {
   return (
-    <Favourites.Navigator screenOptions={articleStackOptions}>
+    <Favourites.Navigator screenOptions={stackHeader}>
       <Favourites.Screen name="Favourites">
         {({
           navigation,
-        }: NativeStackScreenProps<FavouritesParams, 'Favourites'>) => (
-          <FavouritesRoute
-            items={content.saved}
-            open={articleId => navigation.push('Details', { articleId })}
-            onReturn={subscribeToReturn(navigation)}
-            goHome={() =>
+        }: NativeStackScreenProps<FavouritesParams, 'Favourites'>) => {
+          const links = {
+            open: (articleId: FavouritesParams['Details']['articleId']) =>
+              navigation.push('Details', { articleId }),
+            onReturn: subscribeToReturn(navigation),
+            goHome: () =>
               navigation
                 .getParent<BottomTabNavigationProp<TabParams> | undefined>()
-                ?.navigate('HomeTab', { screen: 'Home', pop: true })
-            }
-          />
-        )}
+                ?.navigate('HomeTab', { screen: 'Home', pop: true }),
+          };
+          return fixtureHome ? (
+            <FixtureFavouritesRoute items={content.saved} {...links} />
+          ) : (
+            <FavouritesRoute scope={discovery} {...links} />
+          );
+        }}
       </Favourites.Screen>
       <Favourites.Screen name="Details" options={backOptions}>
         {({ route }) => (
-          <DetailsRoute params={route.params} content={content} />
+          <DetailsRoute params={route.params} scope={discovery} />
         )}
       </Favourites.Screen>
     </Favourites.Navigator>
   );
 }
 
-function PrivateTabs({ content, discovery, fixtureHome }: TabShellProps) {
+export function PrivateNavigator({
+  content,
+  name,
+  signOut,
+  discovery,
+  fixtureHome,
+}: TabShellProps & {
+  name: string;
+  signOut: () => Promise<void>;
+}) {
+  const { colors } = useTheme();
   return (
     <Tabs.Navigator
       initialRouteName="HomeTab"
       backBehavior="initialRoute"
-      screenOptions={{ headerShown: false }}
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.secondaryText,
+        tabBarStyle: {
+          backgroundColor: colors.background,
+          borderTopColor: colors.divider,
+        },
+        tabBarLabelStyle: typography.caption,
+      }}
     >
       <Tabs.Screen name="HomeTab" options={homeTabOptions}>
         {() => (
@@ -169,58 +213,28 @@ function PrivateTabs({ content, discovery, fixtureHome }: TabShellProps) {
         )}
       </Tabs.Screen>
       <Tabs.Screen name="FavouritesTab" options={favouritesTabOptions}>
-        {() => <FavouritesStack content={content} />}
+        {() => (
+          <FavouritesStack
+            content={content}
+            discovery={discovery}
+            fixtureHome={fixtureHome}
+          />
+        )}
+      </Tabs.Screen>
+      <Tabs.Screen name="ProfileTab" options={profileTabOptions}>
+        {() => <ProfileRoute name={name} signOut={signOut} />}
       </Tabs.Screen>
     </Tabs.Navigator>
   );
 }
 
-export function PrivateNavigator({
-  content,
-  name,
-  signOut,
-  discovery,
-  fixtureHome,
-}: {
-  content: NavigationContent;
-  name: string;
-  signOut: () => Promise<void>;
-  discovery?: DiscoveryScope;
-  fixtureHome?: boolean;
-}) {
-  return (
-    <Private.Navigator screenOptions={{ headerShown: false }}>
-      <Private.Screen name="Tabs">
-        {({ navigation }: NativeStackScreenProps<PrivateParams, 'Tabs'>) => (
-          <ProfileAction.Provider
-            value={() => navigation.navigate('Settings', { screen: 'Profile' })}
-          >
-            <PrivateTabs
-              content={content}
-              discovery={discovery}
-              fixtureHome={fixtureHome}
-            />
-          </ProfileAction.Provider>
-        )}
-      </Private.Screen>
-      <Private.Screen name="Settings">
-        {() => (
-          <Settings.Navigator>
-            <Settings.Screen name="Profile" options={backOptions}>
-              {() => (
-                <RouteFrame>
-                  <RouteTitle>{name}</RouteTitle>
-                  <AppButton
-                    label="Sign out"
-                    busyLabel="Signing out…"
-                    onPress={signOut}
-                  />
-                </RouteFrame>
-              )}
-            </Settings.Screen>
-          </Settings.Navigator>
-        )}
-      </Private.Screen>
-    </Private.Navigator>
-  );
-}
+const styles = StyleSheet.create({
+  masthead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  tabGlyph: {
+    width: 44,
+    height: 28,
+    borderRadius: radius.round,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

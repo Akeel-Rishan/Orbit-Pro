@@ -6,7 +6,7 @@ import {
   type ArticlePageQuery,
 } from './articlePaging';
 import type { Article, Page } from './contracts';
-import { hasUnsafeUrlCharacters } from './providerUrl';
+import { safeArticleUrl } from './providerUrl';
 
 const invalidContinuation: AppFailure = {
   kind: 'invalidResponse',
@@ -42,27 +42,6 @@ function timestamp(value: unknown) {
   return new Date(millis).toISOString();
 }
 
-function safeUrl(value: unknown) {
-  if (typeof value !== 'string' || hasUnsafeUrlCharacters(value)) {
-    return undefined;
-  }
-  const authority = /^https?:\/\/([^/?#]+)/i.exec(value)?.[1];
-  const host = /^(?:[a-z\d\u00a1-\uffff.-]+|\[[a-f\d:.]+\])(?::(\d+))?$/i.exec(
-    authority ?? '',
-  );
-  if (!host || (host[1] && (Number(host[1]) < 1 || Number(host[1]) > 65535))) {
-    return undefined;
-  }
-  try {
-    const url = new URL(
-      value.replace(/^https?:/i, scheme => scheme.toLowerCase()),
-    );
-    return url.hostname && !url.username && !url.password ? value : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export function decodeArticle(body: unknown): Article | undefined {
   const row = object(body);
   if (typeof row?.id !== 'number' || !Number.isSafeInteger(row.id))
@@ -76,8 +55,8 @@ export function decodeArticle(body: unknown): Article | undefined {
     summary: text(row.summary),
     publisher: text(row.news_site),
     publishedAt: timestamp(row.published_at),
-    imageUrl: safeUrl(row.image_url),
-    sourceUrl: safeUrl(row.url),
+    imageUrl: safeArticleUrl(row.image_url),
+    sourceUrl: safeArticleUrl(row.url),
   };
   for (const key of Object.keys(optional) as (keyof typeof optional)[]) {
     if (optional[key] !== undefined) article[key] = optional[key];

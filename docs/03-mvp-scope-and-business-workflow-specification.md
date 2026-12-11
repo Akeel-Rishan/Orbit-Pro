@@ -92,7 +92,7 @@ flowchart TD
   P -->|C only| X[Account deletion / privacy]
 ```
 
-The diagram shows logical journeys. The academic topology approved at Step 16 uses two bottom tabs, Home and Favourites, with Smart Search in Home. A labelled Profile header action on private screens, including Details, opens Profile. Actual authenticated name and logout remain A-P0. Both tabs have their own Details history and pass only the canonical article ID. Ordinary Back restores the originating tab, applicable query, typed input, publisher selection, results, scroll position and accessibility focus. [Owner-approved UX contract](design/ux-user-flows-and-design-system.md#information-architecture)
+The diagram shows logical journeys. The academic topology uses Home, Favourites and Profile as bottom tabs, with Smart Search in Home. Profile is available from Details. Actual authenticated name and logout remain A-P0. Home and Favourites each have their own Details history and pass only the canonical article ID. Ordinary Back from Details restores the originating tab, applicable query, typed input, publisher selection, results, scroll position and accessibility focus. [Owner-approved UX contract](design/ux-user-flows-and-design-system.md#information-architecture)
 
 | Screen ID | Screen / release | Required contents and interactions | State requirements |
 |---|---|---|---|
@@ -249,7 +249,7 @@ Connectivity is advisory. A shows explicit offline/unavailable feedback and Retr
 
 ### WF-14 — Theme and profile (FR-SET-01–02)
 
-Show the actual authenticated user’s name and logout in Profile through the labelled academic header action. Both remain A-P0. Persistent Light/Dark is the selected A-P1 enhancement and C-P0. A follows system preference by default. Apply the explicit choice across screens, navigation and system bars, persist it on device and restore it on restart. If a write fails, show that the choice could not be retained and offer Retry. Verify contrast and readable content in both themes.
+Show the actual authenticated user’s name and logout in the labelled academic Profile tab. Both remain A-P0. Persistent Light/Dark is the selected A-P1 enhancement and C-P0. A follows system preference by default. Apply the explicit choice across screens, navigation and system bars, persist it on device and restore it on restart. If a write fails, show that the choice could not be retained and offer Retry. Verify contrast and readable content in both themes.
 
 ### WF-15 — Commercial privacy and deletion (FR-SET-03, FR-AUTH-07)
 
@@ -385,7 +385,7 @@ Preserve PRD §10 targets: 20 interviews, target 100 invited/consenting beta par
 | OD-10 | Deadline capacity and optional A-P1 deferrals | Product/engineering; continuously |
 | WD-01 | A design approved at Step 16 for 500 ms trailing debounce, single publisher plus All, pending-input handling and clear/reset semantics | Runtime evidence at G3 |
 | WD-02 | A design approved for online cold-start admission and durable local logout boundary. Foreground allowance deferred. Commercial policy open | A runtime evidence at G2 and G4. C decision at G6 |
-| WD-03 | A design approved for Profile header entry, system-first persistent theme and newest-saved-first library ordering with deterministic ID ties | Runtime evidence in the applicable navigation, settings and library steps |
+| WD-03 | A design approved for a Profile bottom tab, system-first persistent theme and newest-saved-first library ordering with deterministic ID ties | Runtime evidence in the applicable navigation, settings and library steps |
 | WD-04 | Form validation limits, safe error mapping and rate limit policies | API/security review |
 | WD-05 | C deletion state/status route, reauthentication and backup retention | Product/security; before C account deletion |
 

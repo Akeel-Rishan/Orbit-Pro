@@ -1,9 +1,18 @@
 import { skipToken } from '@reduxjs/toolkit/query';
 import { useIsFocused } from '@react-navigation/native';
-import { useEffect, useMemo, useRef, type ComponentRef } from 'react';
+import {
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+} from 'react';
 import {
   AccessibilityInfo,
   FlatList,
+  RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -14,15 +23,22 @@ import { useAppSelector } from '../app/hooks';
 import {
   discoveryApi,
   normalizeDiscoveryError,
+  type Article,
   type DiscoveryScope,
 } from '../features/discovery';
 import type { ContentId } from '../shared/contracts/contentId';
-import { spacing, typography } from '../theme/tokens';
+import { contentWidth, spacing, typography } from '../theme/tokens';
+import { AppButton, FilterChip } from '../theme/ui/Actions';
+import { AppInput } from '../theme/ui/AppInput';
 import { ErrorState, EmptyState, LoadingState } from '../theme/ui/StatusViews';
 import { useTheme } from '../theme/useTheme';
 import { FeedArticleCard } from './FeedArticleCard';
+import { FavouriteControl, FavouriteLibraryStatus } from './FavouriteControls';
+import { BrowserReturnContext } from './browserReturn';
 import { RouteText } from './RouteFrame';
 import { useRetryDeadline } from './useRetryWait';
+
+const keywordDelayMs = 500;
 
 export function HomeRoute({
   scope,
@@ -38,12 +54,51 @@ export function HomeRoute({
   );
   const { colors } = useTheme();
   const focused = useIsFocused();
-  const request = discoveryApi.endpoints.listArticles.useQuery(
-    scope && name ? { scope, search: '' } : skipToken,
+  const [input, setInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [selectedPublisher, setPublisher] = useState<string>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const normalized = input.trim();
+  const pendingSearch = normalized !== search;
+
+  useEffect(() => {
+    if (!normalized || normalized === search) return;
+    const pending = setTimeout(() => setSearch(normalized), keywordDelayMs);
+    timer.current = pending;
+    return () => clearTimeout(pending);
+  }, [normalized, search]);
+
+  const catalogue = discoveryApi.endpoints.publishers.useQuery(
+    scope && name ? scope : skipToken,
   );
+  const publishers = catalogue.currentData;
+  const catalogueFailure = normalizeDiscoveryError(catalogue.error);
+  const catalogueWaiting = useRetryDeadline(catalogueFailure?.retryAt);
+  const publisher =
+    selectedPublisher && publishers?.includes(selectedPublisher)
+      ? selectedPublisher
+      : undefined;
+
+  useEffect(() => {
+    if (selectedPublisher && publishers && !publisher) setPublisher(undefined);
+  }, [selectedPublisher, publishers, publisher]);
+
+  const request = discoveryApi.endpoints.listArticles.useQuery(
+    scope && name ? { scope, search, publisher } : skipToken,
+  );
+  // The hook's data can carry a previous argument's result. currentData,
+  // error and fulfilledTimeStamp are scoped to the active cache entry.
   const data = request.currentData;
   const failure = normalizeDiscoveryError(request.error);
   const waiting = useRetryDeadline(failure?.retryAt);
+  const refreshing = request.isFetching && data !== undefined;
+  const constrained = Boolean(search || publisher);
+  const hasDraft = Boolean(input || search);
+  const searching =
+    pendingSearch || (constrained && request.isFetching && !data);
+  const queryDescription =
+    (search ? ` for “${search}”` : '') +
+    (publisher ? ` from ${publisher}` : '');
   const items = useMemo(() => {
     const seen = new Set<ContentId>();
     return (
@@ -54,7 +109,11 @@ export function HomeRoute({
       }) ?? []
     );
   }, [data]);
-  const origin = useRef<ContentId | undefined>(undefined);
+  const browserReturn = useContext(BrowserReturnContext);
+  const restoredCard = useRef(browserReturn?.resume?.homeCard);
+  const origin = useRef<ContentId | undefined>(restoredCard.current?.id);
+  const list = useRef<FlatList<Article>>(null);
+  const scrollOffset = useRef(0);
   const opening = useRef(false);
   const heading = useRef<ComponentRef<typeof Text>>(null);
   const cards = useRef(new Map<ContentId, ComponentRef<typeof Pressable>>());
@@ -78,6 +137,35 @@ export function HomeRoute({
     [onReturn],
   );
 
+  async function refreshFirstPage() {
+    if (
+      request.isUninitialized ||
+      request.isFetching ||
+      Date.now() < (failure?.retryAt ?? 0)
+    ) {
+      return;
+    }
+    await request.refetch();
+  }
+
+  function updateInput(value: string) {
+    setInput(value);
+    if (!value.trim()) {
+      clearTimeout(timer.current);
+      setSearch('');
+    }
+  }
+
+  async function retryPublishers() {
+    if (
+      catalogue.isUninitialized ||
+      catalogue.isFetching ||
+      Date.now() < (catalogueFailure?.retryAt ?? 0)
+    )
+      return;
+    await catalogue.refetch();
+  }
+
   function status() {
     if (!scope)
       return (
@@ -87,9 +175,10 @@ export function HomeRoute({
         />
       );
     if (request.isFetching || request.isUninitialized) {
+      if (searching) return null;
       return (
         <LoadingState
-          message={items.length ? 'Refreshing articles…' : 'Loading articles…'}
+          message={refreshing ? 'Refreshing articles…' : 'Loading articles…'}
         />
       );
     }
@@ -100,11 +189,19 @@ export function HomeRoute({
               request.fulfilledTimeStamp,
             ).toLocaleString()}.`
           : undefined;
-      const description = waiting
-        ? 'Please wait before trying again.'
-        : freshness
-        ? 'Showing the last successful results.'
-        : 'Try loading the feed again.';
+      const description = [
+        items.length ? 'Showing the last successful results.' : undefined,
+        freshness,
+        waiting
+          ? 'Please wait before trying again.'
+          : items.length
+          ? undefined
+          : failure.kind === 'transport'
+          ? 'Check your connection and try again.'
+          : `Try loading articles${queryDescription} again.`,
+      ]
+        .filter(Boolean)
+        .join(' ');
       return (
         <ErrorState
           title={
@@ -112,22 +209,31 @@ export function HomeRoute({
               ? 'Too many requests'
               : items.length
               ? 'Couldn’t refresh articles'
+              : constrained
+              ? 'Couldn’t search articles'
               : 'Couldn’t load articles'
           }
-          description={[description, freshness].filter(Boolean).join(' ')}
+          description={description}
           retry={{
             label: 'Retry',
             disabled: waiting,
-            onPress: async () => {
-              if (!request.isFetching && Date.now() >= (failure.retryAt ?? 0))
-                await request.refetch();
-            },
+            onPress: refreshFirstPage,
           }}
         />
       );
     }
-    if (request.isSuccess && data && !items.length) {
-      return <EmptyState title="No articles available" />;
+    if (!pendingSearch && request.isSuccess && data && !items.length) {
+      return (
+        <EmptyState
+          title={constrained ? 'No discoveries found' : 'No articles available'}
+          icon={constrained ? 'search' : 'globe'}
+          description={
+            constrained
+              ? 'Try a broader search or select another publisher.'
+              : undefined
+          }
+        />
+      );
     }
     return null;
   }
@@ -138,28 +244,152 @@ export function HomeRoute({
       style={[styles.frame, { backgroundColor: colors.background }]}
     >
       <FlatList
+        ref={list}
+        scrollEventThrottle={16}
+        onScroll={event => {
+          scrollOffset.current = event.nativeEvent.contentOffset.y;
+        }}
+        onContentSizeChange={() => {
+          if (items.length && restoredCard.current) {
+            list.current?.scrollToOffset({
+              offset: restoredCard.current.offset,
+              animated: false,
+            });
+            restoredCard.current = undefined;
+          }
+        }}
         contentContainerStyle={styles.content}
         data={items}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            enabled={data !== undefined && !waiting}
+            onRefresh={refreshFirstPage}
+            colors={[colors.accent]}
+            progressBackgroundColor={colors.surface}
+            tintColor={colors.accent}
+          />
+        }
         keyExtractor={article => article.id}
         ListHeaderComponent={
           <View style={styles.header}>
-            {name && <RouteText>{`Signed in as ${name}`}</RouteText>}
-            <Text
-              ref={heading}
-              accessibilityRole="header"
-              style={[typography.screenTitle, { color: colors.primaryText }]}
+            <View
+              style={[styles.masthead, { borderBottomColor: colors.divider }]}
             >
-              Discoveries
+              <Text
+                ref={heading}
+                accessibilityRole="header"
+                style={[typography.screenTitle, { color: colors.primaryText }]}
+              >
+                Discoveries
+              </Text>
+              {name && (
+                <Text
+                  style={[typography.caption, { color: colors.secondaryText }]}
+                >{`Signed in as ${name}`}</Text>
+              )}
+            </View>
+            <AppInput
+              label="Search articles"
+              leadingIcon="search"
+              placeholder="Search space news"
+              value={input}
+              onChangeText={updateInput}
+              returnKeyType="search"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <View style={styles.filters}>
+              <Text style={[typography.label, { color: colors.primaryText }]}>
+                {publisher ? `Publisher: ${publisher}` : 'Publisher'}
+              </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                testID="publisher-filters"
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={styles.publisherChoices}
+              >
+                <FilterChip
+                  label="All"
+                  selected={!publisher}
+                  onPress={() => setPublisher(undefined)}
+                />
+                {publishers?.map(value => (
+                  <View key={value} style={styles.publisherChip}>
+                    <FilterChip
+                      label={value}
+                      selected={publisher === value}
+                      onPress={() => setPublisher(value)}
+                    />
+                  </View>
+                ))}
+              </ScrollView>
+              {catalogue.isFetching && !publishers && (
+                <LoadingState message="Loading publishers…" announce={false} />
+              )}
+              {!catalogue.isFetching &&
+                catalogueFailure &&
+                catalogueFailure.kind !== 'cancelled' && (
+                  <ErrorState
+                    title="Couldn’t load publishers"
+                    description={
+                      publishers
+                        ? 'Showing previously verified publishers.'
+                        : 'You can still search across all publishers.'
+                    }
+                    retry={{
+                      label: 'Retry publishers',
+                      disabled: catalogueWaiting,
+                      onPress: retryPublishers,
+                    }}
+                  />
+                )}
+            </View>
+            <Text style={[typography.caption, { color: colors.secondaryText }]}>
+              Spaceflight News API / The Space Devs
             </Text>
-            <RouteText>Spaceflight News API / The Space Devs</RouteText>
+            <FavouriteLibraryStatus />
+            {searching && <LoadingState message="Searching…" />}
+            {pendingSearch && items.length > 0 && (
+              <RouteText>{`Previous results${queryDescription}`}</RouteText>
+            )}
             {status()}
+            {(hasDraft || publisher) && (
+              <View style={styles.clearActions}>
+                {hasDraft && (
+                  <AppButton
+                    label="Clear search"
+                    tone="secondary"
+                    onPress={() => updateInput('')}
+                  />
+                )}
+                {publisher && (
+                  <AppButton
+                    label="Reset publisher"
+                    tone="secondary"
+                    onPress={() => setPublisher(undefined)}
+                  />
+                )}
+                {hasDraft && publisher && (
+                  <AppButton
+                    label="Clear all"
+                    tone="secondary"
+                    onPress={() => {
+                      updateInput('');
+                      setPublisher(undefined);
+                    }}
+                  />
+                )}
+              </View>
+            )}
           </View>
         }
         renderItem={({ item }) => (
           <FeedArticleCard
             article={item}
-            // Provider image display is awaiting approval. The bundled Feather
-            // placeholder is used for all academic feed cards in this step.
+            favouriteAction={<FavouriteControl articleId={item.id} />}
             cardRef={view => {
               if (view) cards.current.set(item.id, view);
               else cards.current.delete(item.id);
@@ -168,6 +398,11 @@ export function HomeRoute({
               if (!focused || opening.current) return;
               opening.current = true;
               origin.current = item.id;
+              if (browserReturn)
+                browserReturn.homeCard.current = {
+                  id: item.id,
+                  offset: scrollOffset.current,
+                };
               open(item.id);
             }}
           />
@@ -184,7 +419,23 @@ function Separator() {
 
 const styles = StyleSheet.create({
   frame: { flex: 1 },
-  content: { padding: spacing.md },
-  header: { marginBottom: spacing.md, gap: spacing.sm },
+  content: {
+    width: '100%',
+    maxWidth: contentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl,
+  },
+  header: { marginBottom: spacing.lg, gap: spacing.ms },
+  masthead: {
+    gap: spacing.xs,
+    paddingBottom: spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  filters: { gap: spacing.xs },
+  publisherChoices: { gap: spacing.sm, alignItems: 'center' },
+  publisherChip: { maxWidth: 260 },
+  clearActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   separator: { height: spacing.md },
 });

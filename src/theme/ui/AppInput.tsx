@@ -6,8 +6,10 @@ import {
   View,
   type TextInputProps,
 } from 'react-native';
+import { FeatherIcon } from '../FeatherIcon';
 import { radius, spacing, typography } from '../tokens';
 import { useTheme } from '../useTheme';
+import { IconButton } from './Actions';
 import { minimumTouchTarget } from './controlMetrics';
 
 type AppInputProps = Pick<
@@ -24,10 +26,13 @@ type AppInputProps = Pick<
   | 'keyboardType'
   | 'onFocus'
   | 'onBlur'
+  | 'placeholder'
 > & {
   label: string;
   error?: string;
   disabled?: boolean;
+  leadingIcon?: ComponentProps<typeof FeatherIcon>['name'];
+  trailingAction?: ComponentProps<typeof IconButton>;
   ref?: ComponentProps<typeof TextInput>['ref'];
 };
 
@@ -35,6 +40,8 @@ export function AppInput({
   label,
   error,
   disabled,
+  leadingIcon,
+  trailingAction,
   onFocus,
   onBlur,
   ...inputProps
@@ -58,29 +65,39 @@ export function AppInput({
           {label}
         </Text>
       </View>
-      <TextInput
-        {...inputProps}
-        accessibilityLabel={error ? `${label}. Error: ${error}` : label}
-        accessibilityState={{ disabled }}
-        editable={!disabled}
-        onFocus={event => {
-          setFocused(true);
-          onFocus?.(event);
-        }}
-        onBlur={event => {
-          setFocused(false);
-          onBlur?.(event);
-        }}
+      <View
         style={[
-          styles.input,
+          styles.control,
           {
             borderColor,
-            color: colors.primaryText,
-            backgroundColor: disabled ? colors.surface : colors.background,
+            backgroundColor: disabled ? colors.surface : colors.field,
           },
           focused && styles.focused,
         ]}
-      />
+      >
+        {leadingIcon && (
+          <FeatherIcon name={leadingIcon} size="sm" color="secondaryText" />
+        )}
+        <TextInput
+          {...inputProps}
+          accessibilityLabel={error ? `${label}. Error: ${error}` : label}
+          accessibilityState={{ disabled }}
+          editable={!disabled}
+          placeholderTextColor={colors.secondaryText}
+          cursorColor={colors.accent}
+          selectionColor={colors.pressed}
+          onFocus={event => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={event => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
+          style={[styles.input, { color: colors.primaryText }]}
+        />
+        {trailingAction && <IconButton {...trailingAction} />}
+      </View>
       {error && (
         <View
           accessibilityElementsHidden
@@ -98,15 +115,23 @@ export function AppInput({
 
 const styles = StyleSheet.create({
   field: { gap: spacing.xs },
-  label: typography.body,
-  input: {
-    ...typography.body,
-    minHeight: minimumTouchTarget,
-    minWidth: minimumTouchTarget,
+  label: typography.label,
+  control: {
     borderWidth: 1,
     borderRadius: radius.md,
-    padding: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingStart: spacing.ms,
   },
-  focused: { borderWidth: 2, padding: spacing.sm - 1 },
+  input: {
+    ...typography.body,
+    flex: 1,
+    minHeight: minimumTouchTarget,
+    minWidth: 0,
+    paddingVertical: spacing.sm,
+    paddingEnd: spacing.ms,
+  },
+  focused: { borderWidth: 2, paddingStart: spacing.ms - 1 },
   error: typography.caption,
 });

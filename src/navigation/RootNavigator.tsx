@@ -2,17 +2,20 @@ import {
   DarkTheme,
   DefaultTheme,
   NavigationContainer,
+  useNavigationContainerRef,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useEffect, useMemo } from 'react';
 import type { AcademicNavigationFixtures } from '../app/bootstrap/authConfiguration';
 import { useAppSelector } from '../app/hooks';
 import { authFailureMessage, type AuthController } from '../features/auth';
 import type { DiscoveryScope } from '../features/discovery';
-import { FeatherIcon } from '../theme/FeatherIcon';
+import { OrbitMark } from '../theme/OrbitMark';
 import { useTheme } from '../theme/useTheme';
 import { AppButton } from '../theme/ui/Actions';
 import { ErrorState, LoadingState } from '../theme/ui/StatusViews';
 import { AuthNavigator } from './AuthNavigator';
+import { BrowserReturnContext, type BrowserReturn } from './browserReturn';
 import { PrivateNavigator } from './PrivateNavigator';
 import { RouteFrame, RouteTitle } from './RouteFrame';
 import type { NavigationContent } from './content';
@@ -33,6 +36,44 @@ export function RootNavigator({
 }) {
   const session = useAppSelector(state => state.auth.session);
   const generation = useAppSelector(state => state.auth.generation);
+  const navigation = useNavigationContainerRef<RootParams>();
+  const reading = useMemo<{
+    generation: number;
+    bookmark?: BrowserReturn;
+    homeCard: { current: BrowserReturn['homeCard'] };
+  }>(() => ({ generation, homeCard: { current: undefined } }), [generation]);
+  const resume =
+    session.status === 'signedIn' &&
+    reading.bookmark?.subject === session.identity.subject
+      ? reading.bookmark
+      : undefined;
+  useEffect(() => {
+    if (session.status !== 'restoring' && !resume) {
+      reading.bookmark = undefined;
+    }
+  }, [reading, resume, session.status]);
+
+  function remember(
+    articleId: BrowserReturn['articleId'],
+    detailOffset: number,
+  ) {
+    const route = navigation.getCurrentRoute();
+    const state = navigation.getRootState();
+    if (!state || session.status !== 'signedIn' || route?.name !== 'Details')
+      return () => {};
+    const bookmark: BrowserReturn = {
+      subject: session.identity.subject,
+      routeKey: route.key,
+      state,
+      articleId,
+      detailOffset,
+      homeCard: reading.homeCard.current,
+    };
+    reading.bookmark = bookmark;
+    return () => {
+      if (reading.bookmark === bookmark) reading.bookmark = undefined;
+    };
+  }
   const history =
     session.status === 'signedIn'
       ? `private-${generation}`
@@ -48,16 +89,28 @@ export function RootNavigator({
     ...base,
     colors: {
       background: colors.background,
-      card: colors.surface,
+      card: colors.background,
       text: colors.primaryText,
-      border: colors.border,
+      border: colors.divider,
       primary: colors.accent,
       notification: colors.danger,
     },
   };
 
   return (
-    <NavigationContainer key={history} theme={theme}>
+    <NavigationContainer
+      key={history}
+      ref={navigation}
+      theme={theme}
+      initialState={resume?.state}
+      onStateChange={() => {
+        if (
+          session.status === 'signedIn' &&
+          navigation.getCurrentRoute()?.key !== reading.bookmark?.routeKey
+        )
+          reading.bookmark = undefined;
+      }}
+    >
       <Root.Navigator
         screenOptions={{
           headerShown: false,
@@ -72,7 +125,7 @@ export function RootNavigator({
               const signingOut = session.status === 'signingOut';
               return (
                 <RouteFrame fullScreen>
-                  <FeatherIcon name="star" size="lg" color="accent" />
+                  <OrbitMark />
                   <RouteTitle>
                     {signingOut ? 'Signing out' : 'Orbit Pro'}
                   </RouteTitle>
@@ -136,16 +189,20 @@ export function RootNavigator({
         {session.status === 'signedIn' && (
           <Root.Screen name="Private">
             {() => (
-              <PrivateNavigator
-                content={
-                  fixtures?.contentFor?.(session.identity.subject) ??
-                  emptyContent
-                }
-                name={session.identity.name}
-                discovery={discovery}
-                fixtureHome={Boolean(fixtures?.contentFor)}
-                signOut={() => auth.signOut(generation)}
-              />
+              <BrowserReturnContext.Provider
+                value={{ homeCard: reading.homeCard, remember, resume }}
+              >
+                <PrivateNavigator
+                  content={
+                    fixtures?.contentFor?.(session.identity.subject) ??
+                    emptyContent
+                  }
+                  name={session.identity.name}
+                  discovery={discovery}
+                  fixtureHome={Boolean(fixtures?.contentFor)}
+                  signOut={() => auth.signOut(generation)}
+                />
+              </BrowserReturnContext.Provider>
             )}
           </Root.Screen>
         )}

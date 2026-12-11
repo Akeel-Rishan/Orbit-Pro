@@ -1,5 +1,9 @@
 module.exports = {
   preset: '@react-native/jest-preset',
+  moduleNameMapper: {
+    '^@react-native-async-storage/async-storage$':
+      '@react-native-async-storage/async-storage/jest',
+  },
   testPathIgnorePatterns: [
     '/node_modules/',
     '<rootDir>/(android|ios|spikes)/',
@@ -7,7 +11,7 @@ module.exports = {
     '<rootDir>/(?:.*/)?(build|coverage|dist)/',
   ],
   transformIgnorePatterns: [
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-navigation|react-native-safe-area-context|react-native-screens|react-is|sf-symbols-typescript|standard-navigation|react-redux|@reduxjs/toolkit|immer)/)',
+    'node_modules/(?!((jest-)?react-native|@react-native(-community|-async-storage)?|@react-navigation|react-native-safe-area-context|react-native-screens|react-is|sf-symbols-typescript|standard-navigation|react-redux|@reduxjs/toolkit|immer)/)',
   ],
   collectCoverageFrom: [
     'index.js',

@@ -1,5 +1,6 @@
 import {
   act,
+  cleanup as cleanupRenderedTree,
   fireEvent,
   render,
   screen,
@@ -14,9 +15,11 @@ import type {
   ProtectedSession,
   ProtectedSessionRead,
 } from '../src/features/auth/contracts';
+import { discoveryApi } from '../src/features/discovery';
 import { parseDetailsParams } from '../src/navigation/routes';
 import { isAcademicContentId } from '../src/shared/contracts/contentId';
 import * as actions from '../src/theme/ui/Actions';
+import { makeFeedStore } from '../tests/fixtures/discovery-store';
 import {
   fixtureIdentity,
   fixtureLogin,
@@ -60,6 +63,7 @@ const nextRecord = { ...fixtureRecord, expectedSubject: nextIdentity.subject };
 const nextArticle = { ...unrelated, title: 'Second traveller’s solar article' };
 const signedOut = { status: 'absent' } as const;
 const saved = { status: 'present', record: fixtureRecord } as const;
+const stores: ReturnType<typeof makeFeedStore>[] = [];
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -83,7 +87,18 @@ async function renderRoot(auth: AuthAdapters, withNextContent = false) {
       },
     },
   });
-  return render(<Root orbitBuild={academicDevelopment} />);
+  const store = makeFeedStore(
+    async () =>
+      new Response(
+        JSON.stringify({
+          id: 1001,
+          title: 'Full Mars report',
+          news_site: article.publisher,
+        }),
+      ),
+  );
+  stores.push(store);
+  return render(<Root orbitBuild={academicDevelopment} initialStore={store} />);
 }
 
 async function fillLogin() {
@@ -138,7 +153,13 @@ function observeAndroidBack() {
   };
 }
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(async () => {
+  await cleanupRenderedTree();
+  for (const store of stores.splice(0)) {
+    store.dispatch(discoveryApi.util.resetApiState());
+  }
+  jest.restoreAllMocks();
+});
 
 test('Launch gates a cold signed-out session and registration returns to a fresh Login root', async () => {
   const cold = deferred<typeof signedOut>();
@@ -225,13 +246,20 @@ test('restored user returns from Home and Favourites Details to the originating 
   await waitFor(() => expect(screen.queryByText('Searching…')).toBeNull());
   await fireEvent.press(screen.getByRole('button', { name: article.title }));
   expect(
-    await screen.findByRole('header', { name: article.title }),
+    await screen.findByRole('header', { name: 'Full Mars report' }),
   ).toBeVisible();
+  expect(screen.getAllByLabelText('Profile')).toHaveLength(1);
+  await fireEvent.press(screen.getByLabelText('Profile'));
+  expect(screen.getByLabelText('Profile')).toBeSelected();
+  expect(await screen.findByText(fixtureIdentity.name)).toBeVisible();
+  expect(await back()).toBe(true);
+  expect(screen.getByLabelText('Home')).toBeSelected();
+  expect(await screen.findByText('Full Mars report')).toBeVisible();
   await fireEvent.press(screen.getByLabelText('Favourites'));
   expect(screen.getByLabelText('Favourites')).toBeSelected();
   await fireEvent.press(screen.getByLabelText('Home'));
   expect(
-    await screen.findByRole('header', { name: article.title }),
+    await screen.findByRole('header', { name: 'Full Mars report' }),
   ).toBeVisible();
   await fireEvent.press(screen.getByLabelText('Back'));
   expect(await screen.findByDisplayValue('Mars ')).toBeVisible();
@@ -247,8 +275,12 @@ test('restored user returns from Home and Favourites Details to the originating 
     await screen.findByRole('button', { name: article.title }),
   );
   expect(
-    await screen.findByRole('header', { name: article.title }),
+    await screen.findByRole('header', { name: 'Full Mars report' }),
   ).toBeVisible();
+  await fireEvent.press(screen.getByLabelText('Profile'));
+  expect(screen.getByLabelText('Profile')).toBeSelected();
+  await fireEvent.press(screen.getByLabelText('Favourites'));
+  expect(await screen.findByText('Full Mars report')).toBeVisible();
   expect(await back()).toBe(true);
   expect(
     await screen.findByRole('button', { name: article.title }),
@@ -317,12 +349,13 @@ test('rejected login stays on Login, and logout from Details closes private Back
   expect(await screen.findByLabelText('Search articles')).toBeVisible();
   expect(await back()).toBe(false);
   await fireEvent.press(screen.getByRole('button', { name: article.title }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Profile' }));
+  await fireEvent.press(screen.getByLabelText('Profile'));
   expect(
     await screen.findByRole('header', { name: fixtureIdentity.name }),
   ).toBeVisible();
   await startPendingAction('Sign out', true);
   expect(await screen.findByText('Checking local clearance…')).toBeVisible();
+  expect(screen.queryByLabelText('Profile')).toBeNull();
   expect(screen.getByText('Checking local clearance…')).toBeBusy();
   expect(clearLocalSession).toHaveBeenCalledTimes(1);
   expect(await back()).toBe(false);
@@ -410,7 +443,7 @@ test.each(['success', 'rejection'] as const)(
     await fireEvent.press(
       await screen.findByRole('button', { name: article.title }),
     );
-    await fireEvent.press(screen.getByRole('button', { name: 'Profile' }));
+    await fireEvent.press(screen.getByLabelText('Profile'));
     expect(
       await screen.findByRole('header', { name: fixtureIdentity.name }),
     ).toBeVisible();
@@ -443,7 +476,7 @@ test.each(['success', 'rejection'] as const)(
     expect(
       screen.getByRole('button', { name: nextArticle.title }),
     ).toBeVisible();
-    await fireEvent.press(screen.getByRole('button', { name: 'Profile' }));
+    await fireEvent.press(screen.getByLabelText('Profile'));
     expect(
       await screen.findByRole('header', { name: nextIdentity.name }),
     ).toBeVisible();

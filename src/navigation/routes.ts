@@ -11,20 +11,16 @@ export type FavouritesParams = {
   Details: DetailsParams;
 };
 export type AuthParams = { Login: undefined; Register: undefined };
-export type SettingsParams = { Profile: undefined };
 export type TabParams = {
   HomeTab: NavigatorScreenParams<HomeParams> | undefined;
   FavouritesTab: NavigatorScreenParams<FavouritesParams> | undefined;
-};
-export type PrivateParams = {
-  Tabs: NavigatorScreenParams<TabParams> | undefined;
-  Settings: NavigatorScreenParams<SettingsParams> | undefined;
+  ProfileTab: undefined;
 };
 export type RootParams = {
   Launch: undefined;
   SessionRecovery: undefined;
   Auth: NavigatorScreenParams<AuthParams> | undefined;
-  Private: NavigatorScreenParams<PrivateParams> | undefined;
+  Private: NavigatorScreenParams<TabParams> | undefined;
 };
 
 export function parseDetailsParams(params: unknown): ContentId | undefined {

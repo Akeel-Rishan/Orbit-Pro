@@ -5,6 +5,8 @@ import type { AcademicBuild } from '../../config/build';
 import { unprovisionedSessionStore } from '../../features/auth';
 import { createDummyJsonAuth } from '../../infrastructure/auth/dummyJson';
 import { createProtectedSessionStore } from '../../infrastructure/auth/protectedSessionStore';
+import { createAcademicAppearanceStorage } from '../../infrastructure/storage/academicAppearance';
+import { createAcademicFavouriteStorage } from '../../infrastructure/storage/academicFavourites';
 import type { AcademicDependencies } from '../bootstrap/authConfiguration';
 import type { AppStore } from '../store';
 import { StartupUnavailable } from './StartupUnavailable';
@@ -47,6 +49,20 @@ export function createAcademicRoot(
         dependencies={{
           ...dependencies,
           auth,
+          appearance:
+            dependencies?.appearance ??
+            createAcademicAppearanceStorage(
+              config.storage.buildNamespace,
+              config.build.environment,
+            ),
+          favourites: dependencies?.favourites ?? {
+            buildNamespace: config.storage.buildNamespace,
+            environment: config.build.environment,
+            provider: config.auth.provider,
+            storage: createAcademicFavouriteStorage(
+              config.storage.buildNamespace,
+            ),
+          },
           discovery: {
             ...config.content,
             environment: config.build.environment,

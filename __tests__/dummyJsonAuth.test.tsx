@@ -114,7 +114,7 @@ test('login sends only username and password, then verifies the bearer identity 
   expect(
     await screen.findByRole('header', { name: 'Discoveries' }),
   ).toBeVisible();
-  await fireEvent.press(screen.getByRole('button', { name: 'Profile' }));
+  await fireEvent.press(screen.getByLabelText('Profile'));
   expect(
     await screen.findByRole('header', { name: 'Astra Fixture' }),
   ).toBeVisible();

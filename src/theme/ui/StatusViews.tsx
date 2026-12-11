@@ -1,5 +1,12 @@
 import { useEffect, useRef, type ComponentProps } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { FeatherIcon } from '../FeatherIcon';
 import { radius, spacing, typography } from '../tokens';
 import { useTheme } from '../useTheme';
 import { AppButton } from './Actions';
@@ -7,6 +14,7 @@ import { AppButton } from './Actions';
 type StatusCopy = { title: string; description?: string; announce?: boolean };
 type EmptyStateProps = StatusCopy & {
   action?: ComponentProps<typeof AppButton>;
+  icon?: ComponentProps<typeof FeatherIcon>['name'];
 };
 type ErrorStateProps = StatusCopy & {
   retry?: ComponentProps<typeof AppButton>;
@@ -49,7 +57,13 @@ function StatusMessage({
         {title}
       </Text>
       {description && (
-        <Text style={[styles.body, { color: colors.secondaryText }]}>
+        <Text
+          style={[
+            styles.body,
+            { color: colors.secondaryText },
+            centered && styles.centered,
+          ]}
+        >
           {description}
         </Text>
       )}
@@ -70,11 +84,20 @@ export function LoadingState({
 
   return (
     <View
-      style={[styles.panel, styles.inset, { backgroundColor: colors.surface }]}
+      style={[
+        styles.loading,
+        { backgroundColor: colors.surface, borderColor: colors.divider },
+      ]}
     >
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <ActivityIndicator size="small" color={colors.accent} />
+      </View>
       <Text
         accessibilityState={{ busy: true }}
-        style={[styles.body, { color: colors.primaryText }]}
+        style={[styles.loadingText, { color: colors.primaryText }]}
       >
         {message}
       </Text>
@@ -82,20 +105,39 @@ export function LoadingState({
   );
 }
 
-export function EmptyState({ action, ...copy }: EmptyStateProps) {
+export function EmptyState({
+  action,
+  icon = 'inbox',
+  ...copy
+}: EmptyStateProps) {
+  const { colors } = useTheme();
   return (
-    <View style={styles.panel}>
+    <View
+      style={[
+        styles.panel,
+        { backgroundColor: colors.surface, borderColor: colors.divider },
+      ]}
+    >
+      <FeatherIcon name={icon} color="secondaryText" />
       <StatusMessage {...copy} />
-      {action && <AppButton {...action} />}
+      {action && <AppButton tone="secondary" {...action} />}
     </View>
   );
 }
 
 export function ErrorState({ retry, ...copy }: ErrorStateProps) {
+  const { colors } = useTheme();
   return (
-    <View style={styles.panel}>
+    <View
+      style={[
+        styles.panel,
+        copy.centered && styles.centeredPanel,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
+    >
+      <FeatherIcon name="alert-circle" color="danger" />
       <StatusMessage {...copy} />
-      {retry && <AppButton busyLabel="Retrying…" {...retry} />}
+      {retry && <AppButton tone="secondary" busyLabel="Retrying…" {...retry} />}
     </View>
   );
 }
@@ -108,9 +150,23 @@ export function OfflineBanner(
 }
 
 const styles = StyleSheet.create({
-  panel: { gap: spacing.sm, borderRadius: radius.md },
-  inset: { padding: spacing.sm },
+  panel: {
+    gap: spacing.ms,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    padding: spacing.lg,
+  },
+  loading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.ms,
+    borderRadius: radius.md,
+    padding: spacing.ms,
+    borderWidth: 1,
+  },
+  loadingText: { ...typography.body, flex: 1 },
   heading: typography.heading,
   body: typography.body,
   centered: { textAlign: 'center' },
+  centeredPanel: { alignItems: 'center' },
 });

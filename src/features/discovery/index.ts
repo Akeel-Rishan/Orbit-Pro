@@ -27,6 +27,7 @@ export {
   type DiscoveryScope,
   type DiscoverySearch,
 } from './queryIdentity';
+export { safeArticleUrl } from './providerUrl';
 export type { Article, ArticleQuery, Page } from './contracts';
 export type { ArticleListArgs } from './articlePaging';
 

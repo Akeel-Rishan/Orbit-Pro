@@ -9,8 +9,10 @@ import {
 import {
   AccessibilityInfo,
   BackHandler,
+  Image,
   Keyboard,
   StyleSheet,
+  Text,
   View,
   type ScrollView,
   type TextInput,
@@ -27,7 +29,8 @@ import {
   type AuthDraft,
   type AuthField,
 } from '../features/auth';
-import { spacing } from '../theme/tokens';
+import { OrbitMark } from '../theme/OrbitMark';
+import { radius, spacing, themes, typography } from '../theme/tokens';
 import { AppButton } from '../theme/ui/Actions';
 import { AppInput } from '../theme/ui/AppInput';
 import { RouteFrame, RouteNotice, RouteText, RouteTitle } from './RouteFrame';
@@ -176,12 +179,15 @@ export function AuthForm(props: AuthFormProps) {
 
   return (
     <RouteFrame fullScreen={!registering} formScrollRef={scroll}>
-      {!registering && <RouteTitle>Login</RouteTitle>}
-      <RouteText>
-        {registering
-          ? 'Try a simulated registration. Use the demo account to sign in afterward.'
-          : 'Sign in with an existing DummyJSON demo account.'}
-      </RouteText>
+      {!registering && <SignInMasthead />}
+      <View style={styles.intro}>
+        {!registering && <RouteTitle>Login</RouteTitle>}
+        <RouteText>
+          {registering
+            ? 'Try a simulated registration. Use the demo account to sign in afterward.'
+            : 'Sign in with an existing DummyJSON demo account.'}
+        </RouteText>
+      </View>
       {props.mode === 'login' && props.notice && (
         <RouteNotice message={props.notice} />
       )}
@@ -217,18 +223,21 @@ export function AuthForm(props: AuthFormProps) {
               }
               returnKeyType={next ? 'next' : 'done'}
               submitBehavior="submit"
+              trailingAction={
+                password
+                  ? {
+                      icon: visible ? 'eye-off' : 'eye',
+                      label: visible ? 'Hide password' : 'Show password',
+                      disabled: busy,
+                      onPress: () => setVisible(value => !value),
+                    }
+                  : undefined
+              }
               onSubmitEditing={() => {
                 if (next) inputs.current[next]?.focus();
                 else submit();
               }}
             />
-            {password && (
-              <AppButton
-                label={visible ? 'Hide password' : 'Show password'}
-                disabled={busy}
-                onPress={() => setVisible(value => !value)}
-              />
-            )}
           </View>
         );
       })}
@@ -252,11 +261,13 @@ export function AuthForm(props: AuthFormProps) {
         busyLabel={registering ? 'Submitting…' : 'Signing in…'}
         busy={busy}
         disabled={waiting}
+        icon="arrow-right"
         onPress={submit}
       />
       {props.mode === 'login' && (
         <AppButton
           label="Register"
+          tone="secondary"
           disabled={busy}
           onPress={props.openRegister}
         />
@@ -265,4 +276,59 @@ export function AuthForm(props: AuthFormProps) {
   );
 }
 
-const styles = StyleSheet.create({ field: { gap: spacing.sm } });
+const masthead = themes.dark.colors;
+
+// The masthead uses NASA's Apollo 11 photograph AS11-44-6667.
+function SignInMasthead() {
+  return (
+    <View style={styles.masthead}>
+      <View
+        style={styles.moon}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Image
+          source={require('../theme/assets/apollo11-moon.jpg')}
+          resizeMode="contain"
+          style={styles.moonImage}
+        />
+      </View>
+      <View style={styles.wordmark}>
+        <OrbitMark color={masthead.accent} />
+        <Text style={styles.brand}>Orbit Pro</Text>
+      </View>
+      <Text style={styles.credit}>Apollo 11 Moon photo · NASA</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  intro: { gap: spacing.xs },
+  field: { gap: spacing.sm },
+  masthead: {
+    backgroundColor: '#000000',
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    minHeight: 164,
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.ms,
+    paddingVertical: spacing.md,
+  },
+  moon: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: spacing.sm,
+    width: '46%',
+    justifyContent: 'center',
+  },
+  moonImage: { width: '100%', height: '100%', opacity: 0.88 },
+  wordmark: { width: '57%', gap: spacing.ms },
+  brand: { ...typography.screenTitle, color: masthead.primaryText },
+  credit: {
+    ...typography.caption,
+    color: masthead.secondaryText,
+    width: '55%',
+  },
+});

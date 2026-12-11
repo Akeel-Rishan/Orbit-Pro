@@ -1,0 +1,218 @@
+import { useContext, useRef, useState, type ComponentRef } from 'react';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useAppSelector } from '../app/hooks';
+import {
+  discoveryApi,
+  normalizeDiscoveryError,
+  safeArticleUrl,
+  type DiscoveryScope,
+} from '../features/discovery';
+import { selectSaved } from '../features/favourites';
+import type { ContentId } from '../shared/contracts/contentId';
+import { spacing, typography } from '../theme/tokens';
+import { AppButton } from '../theme/ui/Actions';
+import { ErrorState, LoadingState } from '../theme/ui/StatusViews';
+import { useTheme } from '../theme/useTheme';
+import { ArticleVisual, articleByline } from './ArticleVisual';
+import { BrowserReturnContext } from './browserReturn';
+import { FavouriteControl, FavouriteLibraryStatus } from './FavouriteControls';
+import { RouteFrame, RouteNotice, RouteText, RouteTitle } from './RouteFrame';
+import { parseDetailsParams } from './routes';
+import { useRetryDeadline } from './useRetryWait';
+
+export function DetailsRoute({
+  params,
+  scope,
+}: {
+  params: unknown;
+  scope?: DiscoveryScope;
+}) {
+  const id = parseDetailsParams(params);
+  if (!id || !scope)
+    return (
+      <RouteFrame insideTabs>
+        <ErrorState
+          title="Article unavailable"
+          description={
+            id
+              ? 'The news service is unavailable in this build.'
+              : 'This article reference can’t be opened.'
+          }
+        />
+      </RouteFrame>
+    );
+  return <ArticleDetails key={id} id={id} scope={scope} />;
+}
+
+function ArticleDetails({
+  id,
+  scope,
+}: {
+  id: ContentId;
+  scope: DiscoveryScope;
+}) {
+  const saved = useAppSelector(state => selectSaved(state.favourites, id));
+  const request = discoveryApi.endpoints.articleDetail.useQuery(
+    { scope, id },
+    { refetchOnMountOrArgChange: true },
+  );
+  const failure = normalizeDiscoveryError(request.error);
+  const waiting = useRetryDeadline(failure?.retryAt);
+  const missing = failure?.kind === 'notFound';
+  const article = missing ? undefined : request.currentData;
+  const { colors } = useTheme();
+  const browserReturn = useContext(BrowserReturnContext);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const resume = browserReturn?.resume;
+  const initialOffset = useRef(
+    resume?.articleId === id ? resume.detailOffset : undefined,
+  );
+  const offset = useRef(0);
+  const [openFailed, setOpenFailed] = useState(false);
+  const url = safeArticleUrl(article?.sourceUrl);
+  const transportFailed = failure?.kind === 'transport';
+  const byline = articleByline(article?.publisher, article?.publishedAt);
+  const cached = article && (request.isFetching || request.isError);
+  const retry = {
+    label: 'Retry',
+    disabled: waiting,
+    onPress: async () => {
+      if (!request.isFetching && Date.now() >= (failure?.retryAt ?? 0))
+        await request.refetch();
+    },
+  };
+
+  async function openSource() {
+    if (!url || transportFailed) return;
+    const forget = browserReturn?.remember(id, offset.current);
+    setOpenFailed(false);
+    try {
+      await Linking.openURL(url);
+    } catch {
+      forget?.();
+      setOpenFailed(true);
+    }
+  }
+
+  return (
+    <RouteFrame
+      insideTabs
+      scrollProps={{
+        ref: scroll,
+        scrollEventThrottle: 16,
+        onScroll: event => {
+          offset.current = event.nativeEvent.contentOffset.y;
+        },
+        onContentSizeChange: () => {
+          if (article && initialOffset.current !== undefined) {
+            scroll.current?.scrollTo({
+              y: initialOffset.current,
+              animated: false,
+            });
+            initialOffset.current = undefined;
+          }
+        },
+      }}
+    >
+      {request.isFetching ? (
+        <LoadingState
+          message={article ? 'Refreshing article…' : 'Loading article…'}
+        />
+      ) : missing ? (
+        <ErrorState
+          title="Article unavailable"
+          description="The news service no longer returns this article."
+          retry={retry}
+        />
+      ) : failure && failure.kind !== 'cancelled' ? (
+        <ErrorState
+          title={
+            article
+              ? 'Couldn’t refresh this article'
+              : 'Couldn’t load this article'
+          }
+          description={
+            waiting
+              ? 'Please wait before trying again.'
+              : transportFailed
+              ? 'Check your connection and retry this article.'
+              : 'Try loading this article again.'
+          }
+          retry={retry}
+        />
+      ) : null}
+      {!article && saved && (
+        <>
+          <RouteText>{`Saved article ${id}`}</RouteText>
+          <FavouriteLibraryStatus />
+          <FavouriteControl articleId={id} />
+        </>
+      )}
+      {article && (
+        <>
+          <View style={styles.lead}>
+            {byline ? (
+              <Text style={[typography.label, { color: colors.secondaryText }]}>
+                {byline}
+              </Text>
+            ) : null}
+            <RouteTitle>{article.title}</RouteTitle>
+            <Text style={[typography.caption, { color: colors.secondaryText }]}>
+              Spaceflight News API / The Space Devs
+            </Text>
+          </View>
+          {cached && (
+            <RouteText>
+              {request.fulfilledTimeStamp
+                ? `Cached article · Last updated ${new Date(
+                    request.fulfilledTimeStamp,
+                  ).toLocaleString()}`
+                : 'Cached article'}
+            </RouteText>
+          )}
+          <ArticleVisual article={article} standalone />
+          <View style={[styles.reading, { borderTopColor: colors.divider }]}>
+            <Text
+              accessibilityRole="header"
+              style={[typography.heading, { color: colors.primaryText }]}
+            >
+              Publisher’s summary
+            </Text>
+            <RouteText>{article.summary ?? 'Summary unavailable'}</RouteText>
+          </View>
+          <AppButton
+            label="Open original source in browser"
+            icon="external-link"
+            onPress={openSource}
+            disabled={!url || transportFailed}
+          />
+          <FavouriteLibraryStatus />
+          <FavouriteControl articleId={id} />
+          {!url && (
+            <RouteText>
+              Source link unavailable. The publisher did not supply a valid web
+              address.
+            </RouteText>
+          )}
+          {url && transportFailed && (
+            <RouteText>
+              Reconnect and retry the article to open its source.
+            </RouteText>
+          )}
+          {openFailed && (
+            <RouteNotice message="Couldn’t open the publisher’s website. Try opening the source again." />
+          )}
+        </>
+      )}
+    </RouteFrame>
+  );
+}
+
+const styles = StyleSheet.create({
+  lead: { gap: spacing.sm },
+  reading: {
+    gap: spacing.ms,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: spacing.lg,
+  },
+});

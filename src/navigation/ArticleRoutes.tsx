@@ -10,9 +10,8 @@ import type { ContentId } from '../shared/contracts/contentId';
 import { spacing } from '../theme/tokens';
 import { AppButton, FilterChip } from '../theme/ui/Actions';
 import { AppInput } from '../theme/ui/AppInput';
-import { EmptyState, ErrorState } from '../theme/ui/StatusViews';
-import { RouteFrame, RouteText, RouteTitle } from './RouteFrame';
-import { parseDetailsParams } from './routes';
+import { EmptyState } from '../theme/ui/StatusViews';
+import { RouteFrame, RouteText } from './RouteFrame';
 import type { NavigationContent } from './content';
 
 type ArticleLinksProps = {
@@ -139,7 +138,7 @@ export function FixtureHomeRoute({
   );
 }
 
-export function FavouritesRoute({
+export function FixtureFavouritesRoute({
   items,
   goHome,
   ...links
@@ -155,30 +154,6 @@ export function FavouritesRoute({
         />
       )}
       <ArticleLinks {...links} items={items} />
-    </RouteFrame>
-  );
-}
-
-export function DetailsRoute({
-  params,
-  content,
-}: {
-  params: unknown;
-  content: NavigationContent;
-}) {
-  const id = parseDetailsParams(params);
-  const article =
-    id &&
-    (content.articles.find(item => item.articleId === id) ??
-      content.saved.find(item => item.articleId === id));
-
-  return (
-    <RouteFrame insideTabs>
-      {id ? (
-        <RouteTitle>{article ? article.title : id}</RouteTitle>
-      ) : (
-        <ErrorState title="Article unavailable" />
-      )}
     </RouteFrame>
   );
 }

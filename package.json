@@ -15,6 +15,7 @@
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm test -- --ci --runInBand --watch=false"
   },
   "dependencies": {
+    "@react-native-async-storage/async-storage": "3.1.1",
     "@react-native-vector-icons/feather": "14.0.0",
     "@react-navigation/bottom-tabs": "7.22.0",
     "@react-navigation/native": "7.5.2",

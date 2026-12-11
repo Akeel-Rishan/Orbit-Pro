@@ -16,7 +16,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { spacing, typography } from '../theme/tokens';
+import { contentWidth, radius, spacing, typography } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 
 function AndroidKeyboardFrame({ children }: { children: ReactNode }) {
@@ -45,11 +45,16 @@ export function RouteFrame({
   fullScreen = false,
   insideTabs = false,
   formScrollRef,
+  scrollProps,
 }: {
   children: ReactNode;
   fullScreen?: boolean;
   insideTabs?: boolean;
   formScrollRef?: ComponentProps<typeof ScrollView>['ref'];
+  scrollProps?: Pick<
+    ComponentProps<typeof ScrollView>,
+    'ref' | 'onScroll' | 'onContentSizeChange' | 'scrollEventThrottle'
+  >;
 }) {
   const { colors } = useTheme();
   const frame = (
@@ -65,6 +70,7 @@ export function RouteFrame({
     >
       <ScrollView
         ref={formScrollRef}
+        {...scrollProps}
         automaticallyAdjustKeyboardInsets={
           Platform.OS === 'ios' && Boolean(formScrollRef)
         }
@@ -107,6 +113,7 @@ export function RouteText({ children }: { children: string }) {
 }
 
 export function RouteNotice({ message }: { message: string }) {
+  const { colors } = useTheme();
   const previous = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (previous.current !== message) {
@@ -114,13 +121,31 @@ export function RouteNotice({ message }: { message: string }) {
       AccessibilityInfo.announceForAccessibility(message);
     }
   }, [message]);
-  return <RouteText>{message}</RouteText>;
+  return (
+    <View
+      style={[
+        styles.notice,
+        { backgroundColor: colors.surface, borderStartColor: colors.accent },
+      ]}
+    >
+      <RouteText>{message}</RouteText>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  body: { flexGrow: 1, padding: spacing.lg, gap: spacing.md },
+  body: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: contentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xl,
+    gap: spacing.md,
+  },
   centered: { justifyContent: 'center' },
   title: typography.screenTitle,
   text: typography.body,
+  notice: { padding: spacing.ms, borderStartWidth: 2, borderRadius: radius.sm },
 });

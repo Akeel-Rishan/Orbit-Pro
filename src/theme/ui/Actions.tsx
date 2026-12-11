@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useRef, useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { FeatherIcon } from '../FeatherIcon';
 import { radius, spacing, typography } from '../tokens';
@@ -13,7 +13,10 @@ type ActionProps = {
 };
 
 type AppButtonProps = ActionProps & {
+  accessibilityLabel?: string;
   busyLabel?: string;
+  tone?: 'primary' | 'secondary';
+  icon?: ComponentProps<typeof FeatherIcon>['name'];
   ref?: ComponentProps<typeof Pressable>['ref'];
 };
 type IconButtonProps = ActionProps & {
@@ -22,22 +25,24 @@ type IconButtonProps = ActionProps & {
 type FilterChipProps = ActionProps & { selected: boolean };
 
 type ActionViewProps = ActionProps & {
-  variant: 'primary' | 'icon' | 'chip';
+  accessibilityLabel?: string;
+  variant: 'primary' | 'secondary' | 'icon' | 'chip';
   selected?: boolean;
-  children?: ReactNode;
   busyLabel?: string;
+  icon?: ComponentProps<typeof FeatherIcon>['name'];
   ref?: AppButtonProps['ref'];
 };
 
 function ActionView({
   label,
+  accessibilityLabel,
   onPress,
   disabled,
   busy,
   variant,
   selected,
-  children,
   busyLabel,
+  icon,
   ref,
 }: ActionViewProps) {
   const { colors } = useTheme();
@@ -46,8 +51,12 @@ function ActionView({
   const activation = useRef(false);
   const pending = Boolean(busy || active);
   const blocked = Boolean(disabled || pending);
-  const filled = variant === 'primary' && !blocked;
-  const textColor = filled ? colors.onAccent : colors.primaryText;
+  const filled = (variant === 'primary' || selected) && !blocked;
+  const textColor = filled
+    ? 'onAccent'
+    : blocked
+    ? 'secondaryText'
+    : 'primaryText';
   const visibleLabel = pending && busyLabel ? busyLabel : label;
 
   async function activate() {
@@ -74,7 +83,9 @@ function ActionView({
     <Pressable
       ref={ref}
       accessibilityRole="button"
-      accessibilityLabel={visibleLabel}
+      accessibilityLabel={
+        pending && busyLabel ? busyLabel : accessibilityLabel ?? label
+      }
       accessibilityState={{ disabled: blocked, busy: pending, selected }}
       disabled={blocked}
       onPress={activate}
@@ -83,25 +94,40 @@ function ActionView({
       style={({ pressed }) => [
         styles.target,
         variant === 'icon' && styles.iconTarget,
+        variant === 'chip' && styles.chip,
         {
-          backgroundColor: filled ? colors.accent : colors.surface,
+          backgroundColor: filled
+            ? colors.accent
+            : pressed
+            ? colors.pressed
+            : variant === 'icon'
+            ? 'transparent'
+            : colors.surface,
           borderColor:
             filled && (pressed || focused)
               ? colors.onAccent
-              : focused || selected || filled
+              : focused || filled
               ? colors.focus
+              : variant === 'icon'
+              ? 'transparent'
               : colors.border,
         },
-        (pressed || focused || selected) && styles.emphasis,
+        (pressed || focused) && styles.emphasis,
         blocked && styles.blocked,
       ]}
     >
-      {children}
+      {icon && (
+        <FeatherIcon
+          name={icon}
+          size={variant === 'icon' ? 'md' : 'sm'}
+          color={textColor}
+        />
+      )}
       {variant !== 'icon' && (
         <Text
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={[styles.label, { color: textColor }]}
+          style={[styles.label, { color: colors[textColor] }]}
         >
           {visibleLabel}
         </Text>
@@ -110,23 +136,21 @@ function ActionView({
   );
 }
 
-export function AppButton(props: AppButtonProps) {
-  return <ActionView {...props} variant="primary" />;
+export function AppButton({ tone = 'primary', ...props }: AppButtonProps) {
+  return <ActionView {...props} variant={tone} />;
 }
 
 export function IconButton({ icon, ...props }: IconButtonProps) {
-  return (
-    <ActionView {...props} variant="icon">
-      <FeatherIcon name={icon} color="accent" />
-    </ActionView>
-  );
+  return <ActionView {...props} variant="icon" icon={icon} />;
 }
 
 export function FilterChip(props: FilterChipProps) {
   return (
-    <ActionView {...props} variant="chip">
-      {props.selected && <FeatherIcon name="check" size="sm" color="accent" />}
-    </ActionView>
+    <ActionView
+      {...props}
+      variant="chip"
+      icon={props.selected ? 'check' : undefined}
+    />
   );
 }
 
@@ -137,13 +161,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
-    gap: spacing.xs,
+    gap: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
-    padding: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.ms,
   },
-  iconTarget: { alignSelf: 'flex-start' },
-  emphasis: { borderWidth: 2, padding: spacing.sm - 1 },
+  iconTarget: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.round,
+  },
+  chip: { borderRadius: radius.round },
+  emphasis: { borderWidth: 2 },
   blocked: { borderStyle: 'dashed' },
-  label: { ...typography.body, flexShrink: 1, textAlign: 'center' },
+  label: { ...typography.action, flexShrink: 1, textAlign: 'center' },
 });
