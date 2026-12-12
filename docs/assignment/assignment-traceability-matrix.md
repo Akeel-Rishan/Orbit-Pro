@@ -13,8 +13,9 @@
 | **B** · native evidence baseline | `10c95d2684bd62bf30990cff6c122a502e9f27ad`. `git diff --name-status B R -- src App.tsx android ios package.json package-lock.json index.js index.academic-release.js` returned no paths when expanded with those SHAs. The intervening commit contains verification reports, test changes and audit tools. Steps 39–40 can therefore support matching product behaviour on R. Earlier native results are supplementary where intervening UI changed. |
 | Academic builds | `academicDebug` · `com.orbitpro.dev` · development and native Android 16 emulator journey. `academicRelease` · `com.orbitpro.academic` · academic-release · version 1.0 (1), x86_64 emulator. Step 40 measured the locally signed release APK with SHA-256 `c41fa5e77ba8cf3f4d9ffcbc341be7fd34d06095d3e5e6b076e9e5a9db4f28e4`. [Build variants][config] · [Step 40 artifact][s40] |
 | **S** · Step 42 candidate | `main`, commit `80d2f87ea09cf0d9c666bdfacc8171a696f96cbd`. The candidate adds only this matrix to R. Anonymous GitHub API resolved public `main` to S. A clean clone passed the locked install, formatting, lint, TypeScript and **229 tests in 18 suites**. All three GitHub Actions jobs passed on S. [Step 42 report][s42] · [GitHub Actions][ci42] |
+| **T** · Step 43 documentation and captures | Documentation worktree on `093efdfc11e74dac82c4bb42c6bde21eb7172ffe`. Product sources and locks match S. The five captures use the Step 42 `academicRelease` APK, verified before local emulator signing, on a Pixel 4 AVD running Android 16 at 1080 × 2280. Login and Home used 440 dpi. Details, Favourites and Smart Search used 320 dpi to fit the complete article and actions. The live story was `snapi:41418` from European Spaceflight. The README rendering loaded all five images at 420 px. [README captures][readme-captures] |
 
-**Verdicts.** **PASS** means inspectable evidence at R or S, or native evidence at B with the relevant product sources unchanged. **FAIL** includes a missing compulsory deliverable even if its due step is later. **BLOCKED** identifies an unavailable platform, failed evidence capture or unresolved verification dependency. **DEFERRED** applies only to optional work. **Source**, **fixture**, **live provider**, **native Android**, and **artifact** identify the proof type.
+**Verdicts.** **PASS** means inspectable evidence at R, S or T, or native evidence at B with the relevant product sources unchanged. **FAIL** includes a missing compulsory deliverable even if its due step is later. **BLOCKED** identifies an unavailable platform, failed evidence capture or unresolved verification dependency. **DEFERRED** applies only to optional work. **Source**, **fixture**, **live provider**, **native Android**, and **artifact** identify the proof type.
 
 | PDF rubric category | Base weight | PASS | FAIL | BLOCKED |
 |---|---:|---:|---:|---:|
@@ -25,13 +26,13 @@
 | Smart Search | 10 | 4 | 0 | 0 |
 | UI/UX and responsiveness | 10 | 7 | 0 | 0 |
 | Code quality and best practices | 15 | 7 | 0 | 0 |
-| Git history, README and key decisions | 5 | 4 | 10 | 0 |
+| Git history, README and key decisions | 5 | 11 | 3 | 0 |
 | Narrated demo | 5 | 0 | 12 | 0 |
-| **Rubric subtotal** | **100** | **51** | **22** | **0** |
+| **Rubric subtotal** | **100** | **58** | **15** | **0** |
 | Course submission checkpoint | — | 0 | 1 | 0 |
-| **All compulsory rows** | **100** | **51** | **23** | **0** |
+| **All compulsory rows** | **100** | **58** | **16** | **0** |
 
-Zero compulsory rows are deferred. The 23 failed checks are outstanding submission artifacts or evidence. With Step 42 recorded, the separate project gate has 12 PASS, 1 FAIL and 6 BLOCKED rows. The selected dark-mode bonus is **PASS**.
+Zero compulsory rows are deferred. The 16 failed checks are outstanding submission artifacts or evidence. The separate project gate has 13 PASS and 6 BLOCKED rows. The selected dark-mode bonus is **PASS**.
 
 ## Compulsory assignment matrix
 
@@ -127,18 +128,18 @@ Three named cases are **“Login validates on submit, focuses the first invalid 
 |---|---|---|---|---|---|
 | G01 · p. 3 | Public GitHub repository link · [Academic gate][gate] | [GitHub repository][github] | R unauthenticated repository API returned public visibility and HTTP 200. | PASS | Recheck the final submitted link in Step 44/45. |
 | G02 · p. 3 | Include application source in the public repo · [Academic gate][gate] | [Public source tree][github-tree] | Public `main` matched S, which has identical product source, lockfile and platform projects to R. The detached clone built from the committed inputs. [Step 42][s42] | PASS | Recheck submitted SHA in Step 44/45. |
-| G03 · p. 3 | Genuine incremental feature-based Git history · [Academic gate][gate] | [Public history][github-history] | R has 29 commits. Examples include `805f20f` navigation, `08fb1dc` DummyJSON, `a806e33` secure session, `d3cd7cd` discovery endpoints and `4d2363b` reconnect. Inspected local history and verified it is public at R. | PASS | — |
-| G04 · p. 3 | README setup steps · [Academic gate][gate] | [README][readme] | R README gives versions, `npm ci`, Metro and Android launch. S reproduced the locked install in a fresh clone, and hosted CI assembled the academic debug APK. The README still describes the scaffold heading. [Step 42][s42] | PASS | Step 43 · Refresh the launch description and demo-account guidance. |
-| G05 · p. 3 | README Login screenshot · [Academic gate][gate] | [README][readme] | R has no screenshot link or checked-in submission capture. | FAIL | L2 · Step 43 Login capture. |
-| G06 · p. 3 | README Home screenshot · [Academic gate][gate] | [README][readme] | R has no screenshot link or checked-in submission capture. | FAIL | L2 · Step 43 Home capture. |
-| G07 · p. 3 | README Details screenshot · [Academic gate][gate] | [README][readme] | R has no screenshot link or checked-in submission capture. | FAIL | L2 · Step 43 Details capture. |
-| G08 · p. 3 | README Favourites screenshot · [Academic gate][gate] | [README][readme] | R has no screenshot link or checked-in submission capture. | FAIL | L2 · Step 43 Favourites capture. |
-| G09 · p. 3 | README Smart Search screenshot · [Academic gate][gate] | [README][readme] | R has no screenshot link showing the assigned twist. | FAIL | L2 · Step 43 selected chip and keyword capture. |
-| G10 · p. 3 | README architecture overview · [Academic gate][gate] | [README][readme] | R has architecture docs elsewhere. The README has no architecture overview. | FAIL | L2 · Step 43 add overview and source links. |
-| G11 · pp. 2–3 | Explain the state-management choice in README · [Academic gate][gate] | [README][readme] and [store][store] | R README gives neither the RTK Query choice nor the rationale. | FAIL | L2 · Step 43 explain async state, session boundaries and durable favourites. |
-| G12 · pp. 2–3 | At least three Key decisions in the student’s own words · [Academic gate][gate] | [README][readme] | R has no such section. The project decision register cannot establish student authorship. | FAIL | L2 · Student supplies three genuine decisions for Step 43. |
-| G13 · pp. 2–3 | Include `AI_USAGE.md` with actual AI use · [Academic gate][gate] | Root `AI_USAGE.md` | Absent from the R tree and history inspected. | FAIL | L2 · Student records actual usage in Step 43. |
-| G14 · pp. 2–3 | Document one genuine AI correction and why · [Academic gate][gate] | Root `AI_USAGE.md` | No student-authored correction or rationale supplied. | FAIL | L2 · Student records a real before/after and reason in Step 43. |
+| G03 · p. 3 | Genuine incremental feature-based Git history · [Academic gate][gate] | [Public history][github-history] | R's public history includes `805f20f` navigation, `08fb1dc` DummyJSON, `a806e33` protected sessions, `d3cd7cd` discovery endpoints and `4d2363b` reconnect. Local inspection at T found 31 baseline commits and preserved that history. | PASS | — |
+| G04 · p. 3 | README setup steps · [Academic gate][gate] | [README][readme] | T explains pinned tools, locked install, Metro, the academic debug run and verification commands. S reproduced the install and CI built academic debug. The emulator used public provider guidance to sign in. [Step 42][s42] | PASS | — |
+| G05 · p. 3 | README Login screenshot · [Academic gate][gate] | [Login PNG][login-image] | T verified empty Username and Password fields before public demo sign-in. The README renders the capture with alt text and a caption. | PASS | — |
+| G06 · p. 3 | README Home screenshot · [Academic gate][gate] | [Home PNG][home-image] | T live Home shows European Spaceflight and NASA cards with publisher and date. The README renders the capture with alt text and a caption. | PASS | — |
+| G07 · p. 3 | README Details screenshot · [Academic gate][gate] | [Details PNG][details-image] | T opened `snapi:41418` from Home. The capture shows title, publisher summary, Save and the original-source button after a successful detail fetch. | PASS | — |
+| G08 · p. 3 | README Favourites screenshot · [Academic gate][gate] | [Favourites PNG][favourites-image] | T saved `snapi:41418` in Details and confirmed the same story and remove action in Favourites. | PASS | — |
+| G09 · p. 3 | README Smart Search screenshot · [Academic gate][gate] | [Smart Search PNG][smart-image] | T shows Themis, the selected European Spaceflight chip and matching live results. The linked AC-17 debounce test also passed on a focused rerun at S. | PASS | — |
+| G10 · p. 3 | README architecture overview · [Academic gate][gate] | [README architecture][readme-architecture] | T traces the real search, independent Details request and durable favourite write through verified source paths. | PASS | — |
+| G11 · pp. 2–3 | Explain the state-management choice in README · [Academic gate][gate] | [README architecture][readme-architecture] and [store][store] | T explains RTK Query cache ownership and why session and confirmed local library state have distinct owners. | PASS | — |
+| G12 · pp. 2–3 | At least three Key decisions in the student’s own words · [Academic gate][gate] | [README Key decisions][readme-decisions] | T has the section and verifiable implementation rationale. No three explanations in the student’s own words were found. | FAIL | L2 · Student supplies three decisions and their reasons. |
+| G13 · pp. 2–3 | Include `AI_USAGE.md` with actual AI use · [Academic gate][gate] | [AI-use disclosure][ai-usage] | T records verifiable Codex assistance with audit, regression and the documentation handoff. The student’s complete account remains pending. | FAIL | L2 · Student confirms what they used AI for and names any additional tools or tasks. |
+| G14 · pp. 2–3 | Document one genuine AI correction and why · [Academic gate][gate] | [AI-use disclosure][ai-usage] | No student-authored correction and rationale were supplied. | FAIL | L2 · Student supplies the original suggestion, their change, reason and check. |
 
 ### Narrated demo · 5
 
@@ -180,7 +181,7 @@ These rows track stricter project behaviour or release evidence from the PRD, bu
 |---|---|---|---|---|
 | P01 · Online identity verification before private cold-start admission, with recoverable auth failure · [FR-AUTH-03][auth03], [AC-06][ac06] | [Auth controller][authcontroller] and [context gate][rootnav] | B native restored live identity and release Home. R fixtures cover definitive rejection, transient failure, refresh and Retry. Step 24 observed native expiry/refresh on a debug verification bundle. | PASS | Step 44 · Recheck ordinary restore on the physical release. |
 | P02 · Immediate local logout fencing and uncertain-clearance recovery · [AC-07][ac07], [AC-08][ac08] | [Auth controller][authcontroller] and [store][store] | B native private routes closed and stayed closed after restart. R fixtures block admission until secure cleanup and reject retired responses. The [documented pre-cutoff crash limit][logout-limit] applies. | PASS | — |
-| P03 · Safe academic demo-account guidance · [FR-AUTH-02][auth02] | [Auth form][forms] and [README][readme] | R app mentions an existing demo account. The README gives no instructions for finding an official public test account. | FAIL | L2 · Step 43 add safe provider guidance without committing live credentials. |
+| P03 · Safe academic demo-account guidance · [FR-AUTH-02][auth02] | [Auth form][forms] and [README][readme] | T links the official DummyJSON login example without storing credentials in the documentation. The same public guidance worked in the Android academic release capture. | PASS | — |
 | P04 · Preserve origin, Home input, selection, results and scroll · [AC-15][ac15] | [Home][home], [Favourites][fav] and [Private navigator][privatenav] | B native retained keyword and publisher. Step 39 fixture-backed Android recheck preserved exact deep-control bounds on both tabs. | PASS | — |
 | P05 · Return TalkBack focus to the origin after Details Back · [AC-15][ac15], [AC-40][ac40] | [Home][home] and [Favourites][fav] | R/B Step 39 could not establish the origin focus reliably before opening. Focus restoration remains unverified. | BLOCKED | L1 · Manually establish focus, open Details, go Back and verify focus returns to the same control. |
 | P06 · Refresh retains existing cards and freshness on transient failure · [AC-11][ac11] | [Home][home] and [recovery][recovery] | R fixtures preserve cards and the previous successful timestamp, then replace them after successful Retry. [Step 39][s39] | PASS | — |
@@ -204,7 +205,7 @@ Project-only optional items retain their existing dispositions. Home pagination 
 
 | Key | Open evidence required | Owner | Planned step |
 |---|---|---|---|
-| L2 | Prepare a public-safe README with five distinct screenshots and practical setup/demo-account guidance. Explain architecture and RTK Query. Supply three decisions in the student’s own words and `AI_USAGE.md` with one actual correction and why. | Student authors decisions and disclosure. Documentation owner checks setup, captures and links. | **43** |
+| L2 | Supply three decisions in the student’s own words. Confirm AI tools and uses and describe one actual correction with the original suggestion, what changed, why, and how it was checked. Setup, architecture, screenshots and verified Codex-use notes are present. | Student | **43**, awaiting student input |
 | L4 | Record and open the final video from an assessor-accessible link. Record its total length and timestamps for login/list/Details/save/restart/restored favourite/Smart Search and for the narrated code walkthrough. Check source link and submit both by the PDF deadline. Retain confirmation. | Student | **45** |
 | L1 | Manually check full TalkBack and landscape keyboard paths, including the originating item after Back. Record exact focus and scroll targets. iOS reference-viewport and 44 pt evidence needs an iOS-capable host/device. | App QA and access owner | **42** regression reproduction, **44** physical follow-up |
 | L3 | Record device/OS/ABI and candidate SHA for a physical signed release, startup and browsing timing, secure restart/logout and allowed refresh evidence. Check G4 storage interruption through authorized tooling so failures can be distinguished from normal acknowledged survival. The Step 42 clean checkout and CI are evidenced in P17. | Release engineer and Android device owner | **44** physical release and remaining native evidence |
@@ -236,6 +237,15 @@ Project-only optional items retain their existing dispositions. Home pagination 
 [g4]: ../verification/g4-library-settings.md
 [public-endpoints]: ../../src/config/publicEndpoints.ts
 [readme]: ../../README.md
+[readme-captures]: ../../README.md#screenshots
+[readme-architecture]: ../../README.md#architecture-and-state-management
+[readme-decisions]: ../../README.md#key-decisions
+[login-image]: ../screenshots/login.png
+[home-image]: ../screenshots/home.png
+[details-image]: ../screenshots/details.png
+[favourites-image]: ../screenshots/favourites.png
+[smart-image]: ../screenshots/smart-search.png
+[ai-usage]: ../../AI_USAGE.md
 [pkg]: ../../package.json
 [app]: ../../App.tsx
 [androidbuild]: ../../android/app/build.gradle
