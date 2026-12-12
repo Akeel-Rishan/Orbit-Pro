@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.orbitpro.step40">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />
+    <application android:debuggable="true" android:label="Orbit Pro Step 40 probe" />
+    <instrumentation android:name=".ReleaseProbe" android:targetPackage="org.orbitpro.step40" />
+</manifest>

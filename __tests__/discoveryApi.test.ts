@@ -18,8 +18,10 @@ import {
   fixtureLogin,
 } from '../tests/fixtures/auth-session';
 import empty from '../tests/fixtures/providers/spaceflight-news/articles-empty.json';
+import fixtureArticle from '../tests/fixtures/providers/spaceflight-news/article-detail.json';
 import fixturePage from '../tests/fixtures/providers/spaceflight-news/articles-page.json';
 import unusable from '../tests/fixtures/providers/spaceflight-news/articles-unusable.json';
+import fixturePublishers from '../tests/fixtures/providers/spaceflight-news/info.json';
 
 type ProbePage = { items: { id: ContentId; title: string }[] };
 
@@ -132,6 +134,56 @@ afterEach(() => {
     store.dispatch(api.util.resetApiState());
   jest.useRealTimers();
   jest.restoreAllMocks();
+});
+
+test('browsing cycles evict inactive search and Details entries without growing the Home page', async () => {
+  const store = setup(async input => {
+    const { pathname } = new URL(String(input));
+    if (pathname.endsWith('/info/')) return json(fixturePublishers);
+    if (pathname.endsWith('/1001/')) return json(fixtureArticle);
+    return json(fixturePage);
+  });
+  const entries = () => Object.keys(store.getState().discoveryApi.queries);
+  const home = store.dispatch(
+    discoveryApi.endpoints.listArticles.initiate({ scope, search: '' }),
+  );
+  const catalogue = store.dispatch(
+    discoveryApi.endpoints.publishers.initiate(scope),
+  );
+  const firstPage = await home.unwrap();
+  await catalogue.unwrap();
+  expect(firstPage.items.length).toBeGreaterThan(0);
+
+  for (const search of ['Mars', 'Moon', 'Artemis']) {
+    const filtered = store.dispatch(
+      discoveryApi.endpoints.listArticles.initiate({
+        scope,
+        search,
+        publisher: 'Orbit Desk',
+      }),
+    );
+    const detail = store.dispatch(
+      discoveryApi.endpoints.articleDetail.initiate({
+        scope,
+        id: firstPage.items[0].id,
+      }),
+    );
+    await Promise.all([filtered.unwrap(), detail.unwrap()]);
+    filtered.unsubscribe();
+    detail.unsubscribe();
+    await jest.advanceTimersByTimeAsync(59_999);
+    expect(entries()).toHaveLength(4);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(entries()).toHaveLength(2);
+    expect(
+      discoveryApi.endpoints.listArticles.select({ scope, search: '' })(
+        store.getState(),
+      ).data?.items,
+    ).toEqual(firstPage.items);
+  }
+
+  home.unsubscribe();
+  catalogue.unsubscribe();
 });
 
 test('equivalent simultaneous subscriptions share one encoded request and late publishers stay isolated', async () => {

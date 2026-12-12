@@ -52,6 +52,37 @@ function field(label: string) {
 const change = (label: string, value: string) =>
   fireEvent.changeText(field(label), value);
 
+test.each([
+  ['invalidCredentials', 'Check your username and password, then try again.'],
+  ['rateLimited', 'Too many attempts. Wait before trying again.'],
+  ['timeout', 'The request took too long. Try again.'],
+] as const)(
+  'AC-03 keeps Login signed out with safe %s feedback',
+  async (code, message) => {
+    const login = jest.fn(async () => ({
+      ok: false as const,
+      failure: {
+        code,
+        retryAt: code === 'rateLimited' ? Date.now() + 60_000 : undefined,
+      },
+    }));
+    await openApp(testProvider({ login }));
+    await change('Username', 'fixture-user');
+    await change('Password', 'inert-password');
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByText(message)).toBeVisible();
+    expect(screen.getByRole('header', { name: 'Login' })).toBeVisible();
+    expect(screen.queryByLabelText('Home')).toBeNull();
+    expect(login).toHaveBeenCalledTimes(1);
+    if (code === 'rateLimited') {
+      expect(screen.getByRole('button', { name: 'Sign in' })).toBeDisabled();
+      await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+      expect(login).toHaveBeenCalledTimes(1);
+    }
+  },
+);
+
 test('Login validates on submit, focuses the first invalid field, and revalidates flagged entries', async () => {
   const login = jest.fn(testProvider().login);
   const focus = jest
