@@ -223,6 +223,56 @@ test('a validated continuation is reconstructed as a bounded request and shares 
   );
 });
 
+test('duplicate pending continuation requests share a fetch and a late page stays with its original publisher', async () => {
+  let completeNextPage!: (response: Response) => void;
+  const nextPage = new Promise<Response>(resolve => {
+    completeNextPage = resolve;
+  });
+  const orbit = { ...browse, search: 'Mars', publisher: info.news_sites[0] };
+  const lunar = { ...orbit, publisher: info.news_sites[1] };
+  const next = new URL(page.next);
+  next.searchParams.set('search', orbit.search);
+  next.searchParams.set('news_site', orbit.publisher);
+  const send = jest
+    .fn()
+    .mockResolvedValueOnce(json(info))
+    .mockResolvedValueOnce(json({ ...page, next: next.href }))
+    .mockReturnValueOnce(nextPage)
+    .mockResolvedValueOnce(
+      json({ ...empty, count: 1, results: [{ ...detail, id: 1003 }] }),
+    );
+  const store = setup(send);
+  await store.dispatch(publishers.initiate(scope)).unwrap();
+  const first = await store.dispatch(listArticles.initiate(orbit)).unwrap();
+  const continuation = { ...orbit, continuation: first.continuation };
+  const pending = store.dispatch(listArticles.initiate(continuation));
+  const duplicate = store.dispatch(listArticles.initiate(continuation));
+
+  const current = await store.dispatch(listArticles.initiate(lunar)).unwrap();
+  expect(current.items.map(item => item.id)).toEqual(['snapi:1003']);
+  const requests = send.mock.calls.slice(1).map(([url]) => {
+    const params = new URL(String(url)).searchParams;
+    return [
+      params.get('search'),
+      params.get('news_site'),
+      params.get('offset'),
+    ];
+  });
+  expect(requests).toEqual([
+    ['Mars', orbit.publisher, '0'],
+    ['Mars', orbit.publisher, '1'],
+    ['Mars', lunar.publisher, '0'],
+  ]);
+
+  completeNextPage(json({ ...empty, count: 2, results: [optional] }));
+  const results = await Promise.all([pending.unwrap(), duplicate.unwrap()]);
+  for (const result of results) {
+    expect(result.items.map(item => item.id)).toEqual(['snapi:1002']);
+  }
+  expect(listArticles.select(lunar)(store.getState()).data).toEqual(current);
+  expect(listArticles.select(orbit)(store.getState()).data).toEqual(first);
+});
+
 test.each([
   page.next.replace('api.spaceflightnewsapi.net', 'other.example.invalid'),
   page.next.replace('https:', 'http:'),

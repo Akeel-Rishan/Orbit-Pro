@@ -107,6 +107,30 @@ test('commercial local stays unavailable and rejects academic metadata', async (
     'Orbit Pro startup unavailable',
     'build-mismatch',
   );
+
+  await app.rerender(<RegisteredApp orbitBuild={commercialLocal} />);
+  await app.rerender(
+    <RegisteredApp
+      orbitBuild={{
+        ...commercialLocal,
+        environment: 'staging',
+        buildType: 'release',
+        credentials: 'synthetic-staging-marker',
+        email: 'sample@example.invalid',
+        search: 'synthetic keyword',
+        body: { field: 'synthetic request payload' },
+      }}
+    />,
+  );
+  expect(
+    screen.getByRole('header', { name: 'Orbit Pro is unavailable' }),
+  ).toBeVisible();
+  expect(diagnostic.mock.calls).toEqual([
+    ['Orbit Pro startup unavailable', 'commercial-unconfigured'],
+    ['Orbit Pro startup unavailable', 'build-mismatch'],
+    ['Orbit Pro startup unavailable', 'commercial-unconfigured'],
+    ['Orbit Pro startup unavailable', 'build-mismatch'],
+  ]);
   expect(screen.queryByRole('header', { name: 'Orbit Pro' })).toBeNull();
   expect(makeStore).not.toHaveBeenCalled();
   expect(request).not.toHaveBeenCalled();
