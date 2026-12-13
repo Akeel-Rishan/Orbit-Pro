@@ -12,9 +12,115 @@ type ApprovedArticleImage = {
 const romanImageCredit =
   'Image: NASA, STScI, Caltech/IPAC. Image processing: Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC).';
 
+const nasaAeronautics =
+  'https://www.nasa.gov/aeronautics/aeronautics-stem/bga/';
+const nasaUploads = 'https://www.nasa.gov/wp-content/uploads/';
+const nasaDiagramCredit = 'Illustration: NASA.';
+
 // Match each reviewed article and asset. The content permissions specification
 // records the source and reuse evidence for these entries.
 const approvedImages = new Map<string, ApprovedArticleImage>([
+  [
+    'snapi:41402',
+    {
+      sourceUrl: `${nasaAeronautics}basic-object-motion/`,
+      url: `${nasaUploads}2026/01/bmotion.jpg`,
+      aspectRatio: 701 / 447,
+      description: 'Diagram introducing the motion of an object.',
+      credit: nasaDiagramCredit,
+    },
+  ],
+  [
+    'snapi:41403',
+    {
+      sourceUrl: `${nasaAeronautics}motion-of-free-falling-object/`,
+      url: `${nasaUploads}2025/06/bga-motion-of-free-falling.jpg`,
+      aspectRatio: 600 / 383,
+      description: 'A ball and an airplane fall at the same rate in a vacuum.',
+      credit: nasaDiagramCredit,
+    },
+  ],
+  [
+    'snapi:41404',
+    {
+      sourceUrl: `${nasaAeronautics}free-fall-without-air-resistance/`,
+      url: `${nasaUploads}2025/06/bga-free-fall-without-air-resistance.jpg`,
+      aspectRatio: 600 / 382,
+      description:
+        'A diagram showing the force of gravity on a falling object.',
+      credit: nasaDiagramCredit,
+    },
+  ],
+  [
+    'snapi:41405',
+    {
+      sourceUrl: `${nasaAeronautics}falling-object-with-air-resistance/`,
+      url: `${nasaUploads}2025/06/bga-falling-object-with-air-resistance.jpg`,
+      aspectRatio: 600 / 382,
+      description: 'A falling ball with arrows marking drag and weight.',
+      credit: nasaDiagramCredit,
+    },
+  ],
+  [
+    'snapi:41406',
+    {
+      sourceUrl: `${nasaAeronautics}aircraft-motion-newtons-first-law/`,
+      url: `${nasaUploads}2025/07/bga-aircraft-motion-newton1st-law.jpg`,
+      aspectRatio: 600 / 383,
+      description: 'An aircraft diagram with thrust, airspeed and drag arrows.',
+      credit: nasaDiagramCredit,
+    },
+  ],
+  [
+    'snapi:41407',
+    {
+      sourceUrl: `${nasaAeronautics}aircraft-translations/`,
+      url: `${nasaUploads}2025/07/bga-aircraft-translations.jpg`,
+      aspectRatio: 600 / 384,
+      description: 'Two airplanes mark the initial and final positions.',
+      credit: nasaDiagramCredit,
+    },
+  ],
+  [
+    'snapi:41408',
+    {
+      sourceUrl: `${nasaAeronautics}airplane-parts-and-function/`,
+      url: `${nasaUploads}2026/01/airplane-parts-call-ou-16x9-1.jpg`,
+      aspectRatio: 2943 / 1818,
+      description: 'A labeled diagram of the parts of an airplane.',
+      credit: nasaDiagramCredit,
+    },
+  ],
+  [
+    'snapi:41409',
+    {
+      sourceUrl: `${nasaAeronautics}fuselage/`,
+      url: `${nasaUploads}2026/02/airplane-parts-fuselage.jpg`,
+      aspectRatio: 2563 / 1537,
+      description: 'An airplane with its fuselage and cockpit labeled.',
+      credit: nasaDiagramCredit,
+    },
+  ],
+  [
+    'snapi:41410',
+    {
+      sourceUrl: `${nasaAeronautics}winglets/`,
+      url: `${nasaUploads}2026/05/airplane-parts-winglets.jpg`,
+      aspectRatio: 2909 / 2031,
+      description: 'Two airplanes compare wings with and without winglets.',
+      credit: nasaDiagramCredit,
+    },
+  ],
+  [
+    'snapi:41411',
+    {
+      sourceUrl: `${nasaAeronautics}ailerons/`,
+      url: `${nasaUploads}2026/05/ailerons.jpg`,
+      aspectRatio: 3300 / 2550,
+      description: 'A diagram labels an airplane’s left and right ailerons.',
+      credit: nasaDiagramCredit,
+    },
+  ],
   [
     'snapi:41164',
     {

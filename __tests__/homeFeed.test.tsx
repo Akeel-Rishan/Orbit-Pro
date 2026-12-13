@@ -449,6 +449,20 @@ test.each([
     description: /^Gen\. Douglas Schiess/,
     credit: /^U\.S\. Air Force photo by Senior Airman Malia Heemsoth/,
   },
+  {
+    article: {
+      ...story,
+      id: 41403,
+      title: 'Fixture: free fall',
+      url: 'https://www.nasa.gov/aeronautics/aeronautics-stem/bga/motion-of-free-falling-object/',
+      image_url:
+        'https://www.nasa.gov/wp-content/uploads/2025/06/bga-motion-of-free-falling.jpg',
+    },
+    imageUrl:
+      'https://www.nasa.gov/wp-content/uploads/2025/06/bga-motion-of-free-falling.jpg',
+    description: /^A ball and an airplane fall/,
+    credit: /^Illustration: NASA\./,
+  },
 ])(
   'only the reviewed photo for $article.id appears on Home and in Details',
   async ({ article, imageUrl, description, credit }) => {
@@ -462,17 +476,21 @@ test.each([
     );
     await openApp(send);
     await screen.findByText(article.title);
+    const visual = { includeHiddenElements: true };
+    const homeImage = screen.getByTestId('feed-article-image', visual);
+    expect(homeImage).toHaveProp('source', { uri: imageUrl });
     expect(
-      screen.getByTestId('feed-article-image', { includeHiddenElements: true }),
-    ).toHaveProp('source', { uri: imageUrl });
+      screen.getAllByTestId('feed-article-image-fallback', visual),
+    ).toHaveLength(2);
+    await fireEvent(homeImage, 'load');
     expect(
-      screen.getAllByTestId('feed-article-image-fallback', {
-        includeHiddenElements: true,
-      }),
+      screen.getAllByTestId('feed-article-image-fallback', visual),
     ).toHaveLength(1);
     expect(screen.getByText(credit)).toBeVisible();
 
     await press(new RegExp(`^Open article ${article.title}`));
+    const photos = await screen.findAllByTestId('feed-article-image', visual);
+    await fireEvent(photos[photos.length - 1], 'load');
     expect(await screen.findByRole('image', { name: description })).toHaveProp(
       'source',
       { uri: imageUrl },
@@ -504,12 +522,20 @@ test('an otherwise permitted image that fails falls back without changing the ca
     />,
   );
   const visual = { includeHiddenElements: true };
-  await fireEvent(screen.getByTestId('feed-article-image', visual), 'error', {
+  const photo = screen.getByTestId('feed-article-image', visual);
+  await fireEvent(photo, 'load');
+  expect(
+    screen.queryByTestId('feed-article-image-fallback', visual),
+  ).toBeNull();
+  await fireEvent(photo, 'error', {
     nativeEvent: { error: 'controlled image failure' },
   });
-  expect(
-    screen.getByTestId('feed-article-image-fallback', visual),
-  ).toBeOnTheScreen();
+  expect(screen.getByTestId('feed-article-image-fallback', visual)).toHaveProp(
+    'source',
+    require('../src/theme/assets/apollo11-moon.jpg'),
+  );
+  expect(screen.queryByTestId('feed-article-image', visual)).toBeNull();
+  expect(screen.getByText('Illustrative photo · NASA Apollo 11')).toBeVisible();
   expect(screen.getByText(headline)).toBeVisible();
   expect(screen.getByText(headline).props.numberOfLines).toBeUndefined();
   await fireEvent.press(

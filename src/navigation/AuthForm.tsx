@@ -182,14 +182,14 @@ export function AuthForm(props: AuthFormProps) {
     <RouteFrame fullScreen={!registering} formScrollRef={scroll}>
       {!registering && <SignInMasthead />}
       <View style={styles.intro}>
-        {!registering && (
+        {registering ? (
+          <RouteText>
+            Try a simulated registration. Use the demo account to sign in
+            afterward.
+          </RouteText>
+        ) : (
           <RouteTitle requestFocus={Boolean(props.notice)}>Login</RouteTitle>
         )}
-        <RouteText>
-          {registering
-            ? 'Try a simulated registration. Use the demo account to sign in afterward.'
-            : 'Sign in with an existing DummyJSON demo account.'}
-        </RouteText>
       </View>
       {props.mode === 'login' && props.notice && (
         <RouteNotice message={props.notice} />
